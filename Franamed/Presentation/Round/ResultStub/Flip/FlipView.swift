@@ -110,6 +110,7 @@ private struct FlipInteractionView: UIViewRepresentable {
 
         let pan = FlipPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
         pan.delegate = context.coordinator
+        pan.maximumNumberOfTouches = 1
         pan.onTouchesBegan = { [weak coordinator = context.coordinator] in coordinator?.engine?.resetTouches() }
         pan.onTouchSample = { [weak coordinator = context.coordinator] time, x in
             coordinator?.engine?.recordTouch(time: time, x: x)
