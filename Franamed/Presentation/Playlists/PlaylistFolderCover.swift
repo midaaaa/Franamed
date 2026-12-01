@@ -69,6 +69,7 @@ struct PlaylistFolderCover: View {
         static let posterBackHeight: CGFloat = 0.84
         static let frontHeight: CGFloat = 0.49
         static let openFront: CGFloat = 0.8
+        static let frontOverlap: CGFloat = 1.5
         static let taper: CGFloat = (1 - backWidth) / 2
         static let posterWidth: CGFloat = 0.3
         static let posterOffset: CGFloat = -0.07
@@ -162,9 +163,10 @@ struct PlaylistFolderCover: View {
     }
 
     private func front(width: CGFloat, height: CGFloat) -> some View {
-        let shape = PlaylistFolderFrontShape(taper: Metrics.taper)
-        let inset = width * Metrics.taper
         let zoom = Self.zoom(width: width)
+        let shape = PlaylistFolderFrontShape(taper: Metrics.taper, radius: Metrics.backRadius * zoom,
+                                             overlap: Metrics.frontOverlap * zoom)
+        let inset = width * Metrics.taper
         return Color.clear
             .background { if let tint { shape.fill(tint.opacity(Metrics.frontUnderlay)) } }
             .glassEffect(.regular.tint(tint?.opacity(Metrics.frontTint)), in: shape)
@@ -369,23 +371,35 @@ private struct PlaylistFolderBackShape: Shape {
 
 private struct PlaylistFolderFrontShape: Shape {
     var taper: CGFloat = 0
-    var radius: CGFloat = 15
+    var radius: CGFloat
+    var overlap: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
-        let inset = rect.width * taper
+        guard rect.width > 0, rect.height > 0 else { return Path() }
+        let bottomScale = max((rect.width * (1 - 2 * taper) + 2 * overlap) / rect.width, 0.001)
+        let depth = 1 / bottomScale - 1
+        let sourceRadius = min(radius / bottomScale, rect.width / 2, rect.height / 2)
+
+        func project(_ point: CGPoint) -> CGPoint {
+            let y = (point.y - rect.minY) / rect.height
+            let scale = 1 / (1 + depth * y)
+            return CGPoint(x: rect.midX + (point.x - rect.midX) * scale,
+                           y: rect.minY + rect.height * y * (1 + depth) * scale)
+        }
+
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY + radius))
-        path.addQuadCurve(to: CGPoint(x: rect.minX + radius, y: rect.minY),
-                          control: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + radius),
-                          control: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - inset, y: rect.maxY - radius))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX - inset - radius, y: rect.maxY),
-                          control: CGPoint(x: rect.maxX - inset, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX + inset + radius, y: rect.maxY))
-        path.addQuadCurve(to: CGPoint(x: rect.minX + inset, y: rect.maxY - radius),
-                          control: CGPoint(x: rect.minX + inset, y: rect.maxY))
+        path.move(to: project(CGPoint(x: rect.minX, y: rect.minY + sourceRadius)))
+        path.addQuadCurve(to: project(CGPoint(x: rect.minX + sourceRadius, y: rect.minY)),
+                          control: project(CGPoint(x: rect.minX, y: rect.minY)))
+        path.addLine(to: project(CGPoint(x: rect.maxX - sourceRadius, y: rect.minY)))
+        path.addQuadCurve(to: project(CGPoint(x: rect.maxX, y: rect.minY + sourceRadius)),
+                          control: project(CGPoint(x: rect.maxX, y: rect.minY)))
+        path.addLine(to: project(CGPoint(x: rect.maxX, y: rect.maxY - sourceRadius)))
+        path.addQuadCurve(to: project(CGPoint(x: rect.maxX - sourceRadius, y: rect.maxY)),
+                          control: project(CGPoint(x: rect.maxX, y: rect.maxY)))
+        path.addLine(to: project(CGPoint(x: rect.minX + sourceRadius, y: rect.maxY)))
+        path.addQuadCurve(to: project(CGPoint(x: rect.minX, y: rect.maxY - sourceRadius)),
+                          control: project(CGPoint(x: rect.minX, y: rect.maxY)))
         path.closeSubpath()
         return path
     }
