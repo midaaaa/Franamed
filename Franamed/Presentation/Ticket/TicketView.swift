@@ -418,6 +418,8 @@ struct TicketView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     TicketView(coordinator: AppCoordinator(), mediaFacade: PreviewMediaFacade())
 }
+#endif

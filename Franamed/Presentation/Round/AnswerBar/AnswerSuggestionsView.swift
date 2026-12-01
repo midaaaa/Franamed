@@ -138,6 +138,7 @@ private struct AnswerSuggestionsPreviewContainer: View {
     }
 }
 
+#if DEBUG
 #Preview("One-line titles") {
     AnswerSuggestionsPreviewContainer(items: PreviewSuggestions.oneLine, hasSearched: true)
 }
@@ -165,3 +166,4 @@ private struct AnswerSuggestionsPreviewContainer: View {
 #Preview("Idle") {
     AnswerSuggestionsPreviewContainer(items: [], hasSearched: false)
 }
+#endif

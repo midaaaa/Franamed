@@ -52,8 +52,10 @@ struct GenrePickerView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     NavigationStack {
         GenrePickerView(viewModel: RoundFiltersViewModel(mediaFacade: PreviewMediaFacade(), source: .tmdb, mediaType: .movie, initialSetup: RoundSetup()))
     }
 }
+#endif

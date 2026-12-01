@@ -190,6 +190,7 @@ private struct SuggestionsScrollViewPreviewContainer: View {
     }
 }
 
+#if DEBUG
 #Preview("Scroll list") {
     SuggestionsScrollViewPreviewContainer(rows: PreviewSuggestions.mixed.map(SuggestionRow.media))
 }
@@ -197,3 +198,4 @@ private struct SuggestionsScrollViewPreviewContainer: View {
 #Preview("Nothing found") {
     SuggestionsScrollViewPreviewContainer(rows: [.empty])
 }
+#endif

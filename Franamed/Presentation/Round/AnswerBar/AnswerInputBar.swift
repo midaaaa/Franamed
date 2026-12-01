@@ -87,6 +87,7 @@ private struct AnswerInputBarPreviewContainer: View {
     }
 }
 
+#if DEBUG
 #Preview("Idle") {
     AnswerInputBarPreviewContainer(searchResults: [], hasSearched: false)
 }
@@ -98,3 +99,4 @@ private struct AnswerInputBarPreviewContainer: View {
 #Preview("Nothing found") {
     AnswerInputBarPreviewContainer(searchResults: [], hasSearched: true)
 }
+#endif

@@ -155,6 +155,7 @@ struct RoundFiltersView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     RoundFiltersView(mediaFacade: PreviewMediaFacade(), source: .tmdb, mediaType: .movie, setup: RoundSetup(), onPlayOptionsChange: { _, _ in }) { _ in }
 }
@@ -162,3 +163,4 @@ struct RoundFiltersView: View {
 #Preview("Курируемый") {
     RoundFiltersView(mediaFacade: PreviewMediaFacade(), source: .curated, mediaType: .movie, setup: RoundSetup(), onPlayOptionsChange: { _, _ in }) { _ in }
 }
+#endif

@@ -650,9 +650,11 @@ private struct StubIdentity: Hashable {
     let round: Int
 }
 
+#if DEBUG
 #Preview {
     RoundView(mediaFacade: PreviewMediaFacade(), playlists: PlaylistsViewModel())
 }
+#endif
 
 private struct FormCollapseShape: Shape {
     var progress: CGFloat

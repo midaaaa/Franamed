@@ -28,6 +28,8 @@ struct RootView: View {
     private static let minimumWindowSize = CGSize(width: 390, height: 640)
 }
 
+#if DEBUG
 #Preview {
     RootView(session: SessionStore(auth: PreviewAuthService()), mediaFacade: PreviewMediaFacade())
 }
+#endif
