@@ -274,11 +274,12 @@ fragment half4 ticketFlipFragment(FlipVertex in [[stage_in]],
                                   constant FlipUniforms &u [[buffer(1)]]) {
     bool isEdge = u.face < 0.5;
     bool isBack = u.face > 1.5;
+    bool isTearEdge = isEdge && in.uv.x < -0.5;
 
     half3 base = half3(u.paperCore.rgb) * 0.88h;
     half alpha = 1.0h;
 
-    if (isEdge && in.uv.x < -0.5) {
+    if (isTearEdge) {
         float2 paperUV = in.paper / float2(u.width, u.height) + 0.5;
         if (frontTexture.sample(textureSampler, paperUV).a < 0.5h) { discard_fragment(); }
         base = half3(0.95h, 0.94h, 0.9h) * coreScale(u) * half(0.92 + 0.08 * tearNoise(in.paper.y / (0.4 * tearZoom(u)), u.tearShape.z + 9.0));
@@ -312,6 +313,9 @@ fragment half4 ticketFlipFragment(FlipVertex in [[stage_in]],
 
     float lambertFlat = 0.58 + 0.42 * clamp(L.z, 0.0, 1.0);
     float lambert = (0.58 + 0.42 * clamp(dot(N, L), 0.0, 1.0)) / max(lambertFlat, 0.001);
+    if (isTearEdge && u.paperCore.w > 0.5) {
+        lambert = mix(lambert, 1.0, 0.5);
+    }
 
     float specFlat = pow(clamp(H.z, 0.0, 1.0), u.gloss) * u.sheen;
     float spec = max(pow(clamp(dot(N, H), 0.0, 1.0), u.gloss) * u.sheen - specFlat, 0.0) * (isEdge ? edgeGloss : 1.0);

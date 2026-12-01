@@ -87,6 +87,7 @@ extension EnvironmentValues {
     @Entry var flipTear = FlipTear.none
     @Entry var flipTearSnaps = false
     @Entry var flipPaperCore = TicketInk.light.core
+    @Entry var flipPaperIsPrint = false
 }
 
 struct FlipRenderer: UIViewRepresentable {
@@ -103,6 +104,7 @@ struct FlipRenderer: UIViewRepresentable {
     var tear = FlipTear.none
     var snapsTear = false
     var paperCore = TicketInk.light.core
+    var paperIsPrint = false
     let providesSnapshot: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(engine: engine) }
@@ -166,9 +168,10 @@ struct FlipRenderer: UIViewRepresentable {
         coordinator.stubSize = stubSize
         coordinator.setOutline(size: stubSize, edgeStyle: edgeStyle, edge: tear.edge)
         let lightChanged = coordinator.lighting != lighting || coordinator.tilt != tilt
-            || coordinator.paperCore != paperCore
+            || coordinator.paperCore != paperCore || coordinator.paperIsPrint != paperIsPrint
         coordinator.lighting = lighting
         coordinator.paperCore = paperCore
+        coordinator.paperIsPrint = paperIsPrint
         coordinator.tilt = tilt
         let tearChanged = coordinator.setTear(tear)
         if tearChanged, snapsTear { coordinator.snapTear() }
@@ -186,6 +189,7 @@ struct FlipRenderer: UIViewRepresentable {
         var lighting = FlipLighting.neutral
         var tilt: Double = 0
         var paperCore = TicketInk.light.core
+        var paperIsPrint = false
         weak var view: MTKView?
         private(set) var outlineChanged = false
         var angleOverride: Double?
@@ -358,6 +362,7 @@ struct FlipRenderer: UIViewRepresentable {
             flight.lighting = lighting
             flight.tilt = tilt
             flight.paperCore = paperCore
+            flight.paperIsPrint = paperIsPrint
             flight.tear = tear
             let view = FlipRenderer.makeMetalView(coordinator: flight, sharing: self)
             view.isPaused = true
@@ -512,7 +517,7 @@ struct FlipRenderer: UIViewRepresentable {
                 tearState: tear.state,
                 tearHeal: tear.heal,
                 faceBlend: SIMD4(faceBlend, 0, 0, 0),
-                paperCore: SIMD4(paperCore, 0)
+                paperCore: SIMD4(paperCore, paperIsPrint ? 1 : 0)
             )
         }
 

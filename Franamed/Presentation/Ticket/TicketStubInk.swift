@@ -13,7 +13,7 @@ struct TicketInk: Hashable {
     let isPrint: Bool
 
     private static let printPaper = SIMD3<Float>(0.165, 0.165, 0.18)
-    private static let printCore = printPaper * 0.55
+    private static let printCore = printPaper * 0.9
 
     static let light = TicketInk(paper: TicketStyle.paper, ink: .black, isPrint: false)
     static let print = TicketInk(paper: Color(red: Double(printPaper.x), green: Double(printPaper.y), blue: Double(printPaper.z)),

@@ -87,6 +87,7 @@ struct PlaylistBigTicket: View {
         }
         .environment(\.resultStubWidth, width)
         .environment(\.flipPaperCore, TicketInk.stub(for: entry.mediaType).core)
+        .environment(\.flipPaperIsPrint, TicketInk.stub(for: entry.mediaType).isPrint)
         .environment(\.flipTear, FlipTear.round(seed: entry.stubTearSeed, attemptsMade: entry.attemptsUsed,
                                                 frameCount: PlaylistDetail.frameCount, outcome: display.outcome,
                                                 hasLanded: true))

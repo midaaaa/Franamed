@@ -56,6 +56,7 @@ struct PlaylistEntryTicket: View {
             }
             .environment(\.ticketInk, ink)
             .environment(\.flipPaperCore, ink.core)
+            .environment(\.flipPaperIsPrint, ink.isPrint)
             .offset(y: display.isPlayed ? PlaylistTicketGeometry.gap(width: width) : 0)
         }
         .frame(width: width, height: PlaylistTicketGeometry.frameHeight(width: width, edgeStyle: edgeStyle),

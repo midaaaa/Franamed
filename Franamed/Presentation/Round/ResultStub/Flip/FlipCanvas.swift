@@ -41,6 +41,7 @@ struct FlipCanvas: View {
     @Environment(\.flipTear) private var tear
     @Environment(\.flipTearSnaps) private var snapsTear
     @Environment(\.flipPaperCore) private var paperCore
+    @Environment(\.flipPaperIsPrint) private var paperIsPrint
 
     var body: some View {
         FlipRenderer(
@@ -55,6 +56,7 @@ struct FlipCanvas: View {
             tear: tear,
             snapsTear: snapsTear,
             paperCore: paperCore,
+            paperIsPrint: paperIsPrint,
             providesSnapshot: providesSnapshot
         )
         .frame(width: size.width + FlipLook.canvasPadding(forStubWidth: size.width) * 2,
