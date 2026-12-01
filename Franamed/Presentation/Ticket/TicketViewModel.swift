@@ -16,8 +16,23 @@ final class TicketViewModel: ObservableObject {
     @Published private(set) var setupBySource: [RoundSource: [MediaType: RoundSetup]] = [:]
     @Published private(set) var genreNamesByType: [MediaType: [Int: String]] = [:]
 
-    init(mediaFacade: MediaFacadeProtocol) {
+    private let defaults: UserDefaults
+
+    private static let mediaTypeKey = "ticket.mediaType"
+    private static let modeKey = "ticket.mode"
+
+    init(mediaFacade: MediaFacadeProtocol, defaults: UserDefaults = .standard) {
         self.mediaFacade = mediaFacade
+        self.defaults = defaults
+
+        if let rawValue = defaults.object(forKey: Self.modeKey) as? Int,
+           let storedMode = TicketGameMode(rawValue: rawValue) {
+            mode = storedMode
+        }
+        if let rawValue = defaults.string(forKey: Self.mediaTypeKey),
+           let storedMediaType = MediaType(rawValue: rawValue) {
+            mediaType = storedMediaType
+        }
     }
 
     private static let posterPaths: [MediaType: String] = [
@@ -51,10 +66,12 @@ final class TicketViewModel: ObservableObject {
 
     func select(mediaType: MediaType) {
         self.mediaType = mediaType
+        defaults.set(mediaType.rawValue, forKey: Self.mediaTypeKey)
     }
 
     func select(mode: TicketGameMode) {
         self.mode = mode
+        defaults.set(mode.rawValue, forKey: Self.modeKey)
     }
 
     func saveSetup(_ roundSetup: RoundSetup, for mediaType: MediaType) {
