@@ -37,10 +37,7 @@ final class PlaylistTicketLoader: ObservableObject {
 
     func prefetchPosters(_ urls: [URL]) {
         for url in urls where ImageCache.shared.image(for: url) == nil {
-            Task {
-                guard let image = await FrameDownloads.shared.image(for: url) else { return }
-                ImageCache.shared.store(image, for: url)
-            }
+            Task { _ = await ImageCache.shared.poster(for: url) }
         }
     }
 

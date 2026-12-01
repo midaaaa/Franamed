@@ -204,8 +204,7 @@ final class PlaylistsViewModel: ObservableObject {
             return
         }
         Task {
-            guard let image = await FrameDownloads.shared.image(for: url) else { return }
-            ImageCache.shared.store(image, for: url)
+            guard let image = await ImageCache.shared.poster(for: url) else { return }
             Task.detached(priority: .utility) { await PlaylistPosterFoil.prepare(url: url, image: image) }
         }
     }

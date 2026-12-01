@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MediaDetails: Equatable, Sendable {
+struct MediaDetails: Codable, Equatable, Sendable {
     var runtimeMinutes: Int?
     var firstYear: Int?
     var lastYear: Int?

@@ -154,7 +154,7 @@ final class ShareSheetModel: ObservableObject {
 
     private func loadPoster() async {
         guard material.poster == nil, let posterURL else { return }
-        let downloaded = await FrameDownloads.shared.image(for: posterURL)
+        let downloaded = await FrameDownloads.shared.poster(for: posterURL)
         let poster = if let downloaded { await SharePosterBackdrop.make(downloaded) } else { UIImage?.none }
         withAnimation(Self.reveal) {
             material.poster = poster

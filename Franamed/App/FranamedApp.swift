@@ -13,6 +13,7 @@ struct FranamedApp: App {
 
     init() {
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 300 << 20)
+        CacheMaintenance.scheduleCleanup()
     }
 
     var body: some Scene {

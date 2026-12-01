@@ -5,6 +5,7 @@
 //  Created by Дмитрий Филимонов on 12.10.2026.
 //
 
+import Combine
 import SwiftUI
 
 struct CachedRemoteImage: View {
@@ -28,6 +29,19 @@ struct CachedRemoteImage: View {
             }
         }
         .task(id: url) { await load() }
+        .onAppear(perform: reloadIfNeeded)
+        .onReceive(NetworkAvailability.shared.didConnect.receive(on: DispatchQueue.main)) { _ in
+            reloadIfNeeded()
+        }
+        .onReceive(ImageCache.shared.didStore.receive(on: DispatchQueue.main)) { storedURL in
+            guard storedURL == url, image == nil, let cached = ImageCache.shared.image(for: storedURL) else { return }
+            withAnimation(.easeOut(duration: 0.2)) { image = cached }
+        }
+    }
+
+    private func reloadIfNeeded() {
+        guard image == nil else { return }
+        Task { await load() }
     }
 
     private func load() async {
@@ -40,8 +54,7 @@ struct CachedRemoteImage: View {
             return
         }
         image = nil
-        guard let loaded = await FrameDownloads.shared.image(for: url) else { return }
-        ImageCache.shared.store(loaded, for: url)
+        guard let loaded = await ImageCache.shared.poster(for: url) else { return }
         withAnimation(.easeOut(duration: 0.2)) { image = loaded }
     }
 }

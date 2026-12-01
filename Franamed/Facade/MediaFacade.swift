@@ -14,10 +14,12 @@ final class MediaFacade: MediaFacadeProtocol {
 
     let tmdbClient: TMDBClientProtocol
     let backend: Backend
+    private let detailsStore: MediaDetailsStore
 
-    init(tmdbClient: TMDBClientProtocol, backend: Backend) {
+    init(tmdbClient: TMDBClientProtocol, backend: Backend, detailsStore: MediaDetailsStore = .shared) {
         self.tmdbClient = tmdbClient
         self.backend = backend
+        self.detailsStore = detailsStore
     }
 
     func fetchRandomMediaItemAndBackdrops(mediaType: MediaType, filters: MediaFilters, frameCount: Int) async throws -> MediaItemWithBackdrops {
@@ -51,7 +53,12 @@ final class MediaFacade: MediaFacadeProtocol {
     }
 
     func fetchDetails(mediaType: MediaType, id: Int) async throws -> MediaDetails {
-        try await tmdbClient.fetchDetails(mediaType: mediaType, id: id)
+        if let cached = await detailsStore.details(mediaType: mediaType, id: id) {
+            return cached
+        }
+        let fetched = try await tmdbClient.fetchDetails(mediaType: mediaType, id: id)
+        await detailsStore.store(fetched, mediaType: mediaType, id: id)
+        return fetched
     }
 
     func fetchResultsCount(mediaType: MediaType, filters: MediaFilters) async throws -> Int {

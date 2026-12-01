@@ -25,7 +25,12 @@ final class PosterMaskStore: @unchecked Sendable {
 
     private final class Entry {
         let mask: PosterMask
-        init(_ mask: PosterMask) { self.mask = mask }
+        let fetchedAt: Date
+
+        init(_ mask: PosterMask, fetchedAt: Date = .now) {
+            self.mask = mask
+            self.fetchedAt = fetchedAt
+        }
     }
 
     private nonisolated(unsafe) let memory = NSCache<NSURL, Entry>()
@@ -41,15 +46,27 @@ final class PosterMaskStore: @unchecked Sendable {
     private static let darkBackgroundShare: CGFloat = 0.35
 
     nonisolated func memoryMask(for url: URL) -> PosterMask? {
-        memory.object(forKey: url as NSURL)?.mask
+        let key = url as NSURL
+        guard let entry = memory.object(forKey: key) else { return nil }
+        guard !CacheLifetime.isExpired(entry.fetchedAt) else {
+            memory.removeObject(forKey: key)
+            return nil
+        }
+        return entry.mask
     }
 
     nonisolated func cachedMask(for url: URL) -> PosterMask? {
-        if let entry = memory.object(forKey: url as NSURL) { return entry.mask }
-        guard let data = try? Data(contentsOf: fileURL(for: url)), data.count >= 4 else { return nil }
+        if let cached = memoryMask(for: url) { return cached }
+        let file = fileURL(for: url)
+        guard let fetchedAt = modificationDate(of: file) else { return nil }
+        guard !CacheLifetime.isExpired(fetchedAt) else {
+            try? FileManager.default.removeItem(at: file)
+            return nil
+        }
+        guard let data = try? Data(contentsOf: file), data.count >= 4 else { return nil }
         let mean = data.prefix(4).withUnsafeBytes { $0.loadUnaligned(as: Float.self) }
         let mask = PosterMask(image: data.count > 4 ? UIImage(data: data.dropFirst(4)) : nil, mean: mean)
-        memory.setObject(Entry(mask), forKey: url as NSURL)
+        memory.setObject(Entry(mask, fetchedAt: fetchedAt), forKey: url as NSURL)
         return mask
     }
 
@@ -72,9 +89,34 @@ final class PosterMaskStore: @unchecked Sendable {
         return made
     }
 
+    nonisolated func removeExpired(at now: Date = .now) {
+        memory.removeAllObjects()
+        for file in files() {
+            guard let fetchedAt = modificationDate(of: file) else { continue }
+            if CacheLifetime.isExpired(fetchedAt, at: now) {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
     nonisolated func removeAll() {
         memory.removeAllObjects()
         try? FileManager.default.removeItem(at: caches.appendingPathComponent(Self.root, isDirectory: true))
+    }
+
+    nonisolated func diskUsage() -> Int {
+        files().reduce(0) { result, url in
+            result + ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
+
+    private nonisolated func files() -> [URL] {
+        let folder = caches.appendingPathComponent(Self.directory, isDirectory: true)
+        return (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    }
+
+    private nonisolated func modificationDate(of url: URL) -> Date? {
+        try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
     private nonisolated func fileURL(for url: URL) -> URL {

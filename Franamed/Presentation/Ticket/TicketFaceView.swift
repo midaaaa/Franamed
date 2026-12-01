@@ -159,7 +159,7 @@ struct TicketFaceView: View, Equatable {
             ?? url.flatMap(TMDBImageSize.small(of:)).flatMap(ImageCache.shared.image(for:))
         posterImageURL = posterImage == nil ? nil : url
         let fitting = source.pixelWidth > 0 ? source.pixelWidth : nil
-        guard let image = await FrameDownloads.shared.image(for: source.url, fittingPixelWidth: fitting) else { return }
+        guard let image = await FrameDownloads.shared.poster(for: source.url, fittingPixelWidth: fitting) else { return }
         ImageCache.shared.store(image, for: source.url)
         posterImage = image
         posterImageURL = url
