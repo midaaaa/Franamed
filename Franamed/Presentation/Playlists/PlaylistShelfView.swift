@@ -38,6 +38,7 @@ struct PlaylistShelfView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView { content.coordinateSpace(.named(PlaylistFlightState.shelfSpace)) }
+                .scrollEdgeEffectHidden(for: .bottom)
                 .onGeometryChange(for: CGFloat.self) { [grid = PixelGrid(displayScale: displayScale)] in
                     grid.snapped($0.size.width)
                 } action: { shelfWidth = $0 }

@@ -34,6 +34,8 @@ final class PlaylistNavigationController: UINavigationController {
     private static let selectHeight: CGFloat = 52
     private static let toolbarMinBottomGap: CGFloat = 16
     private static let selectMaxWidth: CGFloat = 480
+    private static let primaryToolbarActionIdentifier = "playlists.primaryToolbarAction"
+    private static let searchAnchorIdentifier = "playlists.searchAnchor"
     private static let popFinishProgress: CGFloat = 0.4
     private static let popFinishVelocity: CGFloat = 500
 
@@ -118,7 +120,9 @@ final class PlaylistNavigationController: UINavigationController {
         search.searchBar.placeholder = "Название подборки"
         item.searchController = search
         item.preferredSearchBarPlacement = .integratedButton
-        host.pinnedToolbarItems = [.flexibleSpace(), item.searchBarPlacementBarButtonItem]
+        let searchItem = item.searchBarPlacementBarButtonItem
+        searchItem.identifier = Self.primaryToolbarActionIdentifier
+        host.pinnedToolbarItems = [.flexibleSpace(), searchItem]
         return host
     }
 
@@ -131,9 +135,13 @@ final class PlaylistNavigationController: UINavigationController {
         let host = PlaylistHost(rootView: AnyView(root))
         host.playlistID = id
         host.view.backgroundColor = .clear
-        host.navigationItem.largeTitleDisplayMode = .never
-        host.navigationItem.rightBarButtonItem = closeItem()
-        host.pinnedToolbarItems = selectItems(for: id)
+        let item = host.navigationItem
+        item.largeTitleDisplayMode = .never
+        item.rightBarButtonItem = closeItem()
+        item.searchController = UISearchController(searchResultsController: nil)
+        item.preferredSearchBarPlacement = .integratedButton
+        item.searchBarPlacementAllowsToolbarIntegration = true
+        host.pinnedToolbarItems = selectItems(for: id, navigationItem: item)
         return host
     }
 
@@ -157,13 +165,13 @@ final class PlaylistNavigationController: UINavigationController {
     private func refreshSelectItems() {
         for case let host as PlaylistHost in viewControllers {
             guard let id = host.playlistID else { continue }
-            let items = selectItems(for: id)
+            let items = selectItems(for: id, navigationItem: host.navigationItem)
             host.pinnedToolbarItems = items
             host.setToolbarItems(items, animated: false)
         }
     }
 
-    private func selectItems(for id: String) -> [UIBarButtonItem] {
+    private func selectItems(for id: String, navigationItem: UINavigationItem) -> [UIBarButtonItem] {
         guard playlists.playlist(id: id) != nil else { return [] }
         let isSelected = playlists.isSelected(id)
         if usesVerticalBar { return [verticalSelectItem(for: id, isSelected: isSelected)] }
@@ -196,7 +204,11 @@ final class PlaylistNavigationController: UINavigationController {
         ])
         let item = UIBarButtonItem(customView: button)
         item.hidesSharedBackground = true
-        return [.flexibleSpace(), item, .flexibleSpace()]
+        item.identifier = Self.primaryToolbarActionIdentifier
+        let searchItem = navigationItem.searchBarPlacementBarButtonItem
+        searchItem.identifier = Self.searchAnchorIdentifier
+        searchItem.isHidden = true
+        return [.flexibleSpace(), item, .flexibleSpace(), searchItem]
     }
 
     private func verticalSelectItem(for id: String, isSelected: Bool) -> UIBarButtonItem {

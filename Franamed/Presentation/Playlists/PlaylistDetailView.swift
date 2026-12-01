@@ -34,6 +34,7 @@ struct PlaylistDetailView: View {
                     .padding(.horizontal, PlaylistStyle.pageInset(forWidth: contentWidth))
                     .padding(.bottom, 24)
                 }
+                .scrollEdgeEffectHidden(for: .bottom)
                 .onGeometryChange(for: CGFloat.self) { [grid = PixelGrid(displayScale: displayScale)] in
                     grid.snapped($0.size.width)
                 } action: { contentWidth = $0 }
