@@ -18,6 +18,19 @@ struct ProfileSheet: View {
     let mediaFacade: MediaFacadeProtocol
 
     @State private var isConfirmingReset = false
+    @State private var isCurating = false
+    @State private var cacheSize: Int?
+    @State private var isClearingCache = false
+
+    private var cacheStatus: String {
+        if isClearingCache { return "Очистка…" }
+        guard let cacheSize else { return "…" }
+        return cacheSize == 0 ? "Пусто" : cacheSize.formatted(.byteCount(style: .file))
+    }
+
+    private var isCacheClearDisabled: Bool {
+        isClearingCache || cacheSize == nil || cacheSize == 0
+    }
 
     var body: some View {
         NavigationStack {
@@ -41,6 +54,14 @@ struct ProfileSheet: View {
                     }
                 }
 
+                if session.isAdmin {
+                    Section("Для команды") {
+                        Button("Курация") {
+                            isCurating = true
+                        }
+                    }
+                }
+
                 Section("Настройки") {
                     Toggle("Вибрация", isOn: $hapticsEnabled)
                 }
@@ -55,6 +76,17 @@ struct ProfileSheet: View {
                     Toggle("Вырезы по краю билета", isOn: $hasScallops)
                 }
                 #endif
+
+                Section {
+                    Button {
+                        Task { await clearCache() }
+                    } label: {
+                        LabeledContent("Очистить кэш", value: cacheStatus)
+                    }
+                    .disabled(isCacheClearDisabled)
+                } footer: {
+                    Text("Постеры, кадры и сведения о фильмах скачаются заново по мере показа. Подборки и игровой прогресс сохранятся.")
+                }
 
                 Section {
                     Button("Сбросить сыгранное", role: .destructive) {
@@ -74,6 +106,10 @@ struct ProfileSheet: View {
                 }
             }
             .navigationTitle("Профиль")
+            .fullScreenCover(isPresented: $isCurating) {
+                CuratingHostingView { isCurating = false }
+            }
+            .task { cacheSize = await CacheMaintenance.diskUsage() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
@@ -81,9 +117,18 @@ struct ProfileSheet: View {
             }
         }
     }
+
+    private func clearCache() async {
+        isClearingCache = true
+        await CacheMaintenance.clearAll()
+        cacheSize = 0
+        isClearingCache = false
+    }
 }
 
+#if DEBUG
 #Preview {
     ProfileSheet(mediaFacade: PreviewMediaFacade())
         .environmentObject(SessionStore(auth: PreviewAuthService()))
 }
+#endif
