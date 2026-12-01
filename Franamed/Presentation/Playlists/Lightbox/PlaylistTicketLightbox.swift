@@ -285,6 +285,7 @@ struct PlaylistTicketLightbox: View {
 
     private func close(releaseSpeed: CGFloat) {
         guard areControlsReady, !isClosing else { return }
+        prefetchVisibleThumbnails()
         scrollFreezer.stop()
         closingFrame = stageFrame
         isClosing = true
@@ -326,6 +327,7 @@ struct PlaylistTicketLightbox: View {
 
     private func dragChanged(_ translation: CGFloat) {
         guard hasLanded, !isClosing, !isPresenting else { return }
+        if drag == 0 { prefetchVisibleThumbnails() }
         drag = translation
     }
 
@@ -336,6 +338,14 @@ struct PlaylistTicketLightbox: View {
         } else {
             withAnimation(Self.dragReturnAnimation) { drag = 0 }
         }
+    }
+
+    private func prefetchVisibleThumbnails() {
+        let urls = playlist.items.filter { entry in
+            guard entry.state == .completed, let frame = grid.frames[entry.key] else { return false }
+            return grid.visible.intersects(frame)
+        }.compactMap(\.posterImageURL)
+        loader.prefetchPosters(urls)
     }
 
     private func prefetch() {
