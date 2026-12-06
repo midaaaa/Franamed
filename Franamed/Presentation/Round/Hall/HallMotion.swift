@@ -44,6 +44,10 @@ final class HallMotion: @unchecked Sendable {
     }
 
     func start() {
+        #if targetEnvironment(simulator)
+        startSimulatedSway()
+        return
+        #endif
         guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
         serial.async { [weak self] in
             guard let self else { return }
@@ -60,9 +64,34 @@ final class HallMotion: @unchecked Sendable {
     }
 
     func stop() {
+        #if targetEnvironment(simulator)
+        simulated?.cancel()
+        simulated = nil
+        #endif
         manager.stopDeviceMotionUpdates()
         serial.async { [weak self] in self?.settleToCenter() }
     }
+
+    #if targetEnvironment(simulator)
+    private var simulated: DispatchSourceTimer?
+
+    /// The simulator has no gyro: sway the head along a slow figure-eight, like the posters do,
+    /// so the hall and everything sitting in it can be checked for parallax.
+    private func startSimulatedSway() {
+        guard simulated == nil else { return }
+        let start = DispatchTime.now()
+        let timer = DispatchSource.makeTimerSource(queue: serial)
+        timer.schedule(deadline: .now(), repeating: 1.0 / 60)
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            let t = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e9
+            let unit = SIMD2(sin(t * 0.6), sin(t * 1.2) * 0.6)
+            deliver(SIMD2<Float>(unit) * Self.reach)
+        }
+        simulated = timer
+        timer.resume()
+    }
+    #endif
 
     private func settleToCenter() {
         rest = nil

@@ -407,9 +407,15 @@ final class TicketTearEngine {
             let e = CGFloat(easeOutCubic(detachRelease))
             apexA = detachApex
             theta = detachTheta + (.pi / 2 - detachTheta) * e
-            let flight = CGFloat(easeOutCubic(detachFlight))
-            offset = smoothedFinger - detachAnchor + geometry.perfDir * (geometry.detachDistance * flight)
-            opacity = detachFadeOpacity
+            if let settle = config.detachSettleDistance {
+                let glide = CGFloat(easeInOutCubic(detachFlight))
+                offset = (smoothedFinger - detachAnchor) * (1 - glide) + geometry.stubN * (settle * glide)
+                opacity = 1
+            } else {
+                let flight = CGFloat(easeOutCubic(detachFlight))
+                offset = smoothedFinger - detachAnchor + geometry.perfDir * (geometry.detachDistance * flight)
+                opacity = detachFadeOpacity
+            }
         }
 
         return TearPose(perfOrigin: geometry.perfOrigin,

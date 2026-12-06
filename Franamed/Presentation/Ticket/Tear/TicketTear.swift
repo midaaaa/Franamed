@@ -83,6 +83,7 @@ struct TicketTear<Content: View>: View {
     var body: some View {
         content
             .environment(\.ticketStubIsAway, phase.hidesLiveStub)
+            .environment(\.ticketContentIsFlat, phase.flattensContent(rasterizing: rasterizesContent))
             .modifier(Rasterize(isActive: phase.flattensContent(rasterizing: rasterizesContent)))
             .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
                 guard newSize != size else { return }
@@ -158,7 +159,10 @@ struct TicketTear<Content: View>: View {
                     canResumeTear = $0
                     onResumableChange?($0)
                 }
-                engine.onTabBreak = { Haptics.shared.play(.tabBreak) }
+                engine.onTabBreak = {
+                    Haptics.shared.play(.tabBreak)
+                    TicketSounds.shared.play(.tooth)
+                }
                 engine.onTabHeal = { Haptics.shared.play(.tabHeal) }
                 engine.onReturnComplete = { onReturnChange?(false) }
                 engine.onComplete = { phase = .detached }

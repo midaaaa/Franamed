@@ -285,26 +285,15 @@ struct PvPHallView: View {
 
     // MARK: Audience
 
-    /// Rival avatars sit on the seats in front of you. They live above the Metal hall and the phone,
-    /// so the phone's zoomed viewfinder never shows or covers them.
+    /// Rival avatars sit on the seats in front of you. They move with the seats as your head sways,
+    /// and slip under the phone, which the phone's zoomed viewfinder never shows.
     @ViewBuilder
     private var audience: some View {
         if let screen, frameHeight > 0 {
             let rivals = Array((screen.rivals + Self.bots(extraBots, frameCount: max(screen.frames.count, 6))).prefix(isDuel ? 1 : 7))
-            let seats = PvPSeatLayout.seats(count: rivals.count, isDuel: isDuel, frameHeight: frameHeight,
-                                            frameMidX: frameMidX, width: window.size.width)
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(zip(rivals, seats)), id: \.0.id) { rival, seat in
-                    PvPSeatAvatar(avatar: rival.avatar, ring: PvPRingState.rival(rival, isDuel: isDuel),
-                                  size: seat.size, missToken: missTokens[rival.uid] ?? 0,
-                                  frames: isDuel ? duelFrames(rival) : nil)
-                        .position(seat.center)
-                        .accessibilityLabel(rival.name)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .contain)
+            PvPAudienceLayer(overlay: phone.overlay, rivals: rivals, isDuel: isDuel, frameHeight: frameHeight,
+                             frameMidX: frameMidX, width: window.size.width, missTokens: missTokens,
+                             duelFrames: duelFrames)
         }
     }
 
@@ -338,9 +327,17 @@ struct PvPHallView: View {
 
     // MARK: Answer form and stub
 
+    /// The form stays for the whole film: once you've answered, its button turns into "waiting".
+    /// It steps aside for the round results and comes back with the next film.
     private var isFormVisible: Bool {
         guard reveal == nil, final == nil, let match, match.stage == .playing else { return false }
-        return match.input.isEnabled || match.input.isSending
+        return true
+    }
+
+    /// You're done with this film (guessed, out of frames or skipped) and the others are still playing.
+    private var isWaitingForOthers: Bool {
+        guard let match, isFormVisible else { return false }
+        return !match.input.isEnabled && !match.input.isSending
     }
 
     private var isFieldLocked: Bool {
@@ -366,10 +363,13 @@ struct PvPHallView: View {
             .opacity(isFieldLocked ? 0.5 : 1)
 
             GeometryReader { proxy in
-                AnswerBarActionShape(progress: 0, width: proxy.size.width, isBlocked: match?.input.isEnabled != true,
-                                     isTransitioning: false, onSubmit: submit, onNewGame: {})
+                AnswerBarActionShape(progress: isWaitingForOthers ? 1 : 0, width: proxy.size.width,
+                                     isBlocked: match?.input.isEnabled != true,
+                                     isTransitioning: isWaitingForOthers, next: AnswerBarNext(title: "Ждём остальных"),
+                                     onSubmit: submit, onNewGame: {})
             }
             .frame(height: suggestionRowHeight)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.55), value: isWaitingForOthers)
         }
         .opacity(isFormVisible ? 1 : 0)
         .scaleEffect(isFormVisible ? 1 : 0.92, anchor: .bottom)
@@ -426,7 +426,8 @@ struct PvPHallView: View {
                            formWidth: formOuterWidth - barInset * 2,
                            ticketSeed: FlipTear.seed(ticket: ticketSeed, round: screen.filmNumber),
                            header: header(screen),
-                           settled: reveal == nil ? settled(screen) : nil)
+                           settled: reveal == nil ? settled(screen) : nil,
+                           tearsWhenSettled: true)
                 .offset(y: outcome == nil && !isFormVisible ? suggestionRowHeight : 0)
                 .animation(reduceMotion ? nil : .smooth, value: isFormVisible)
                 .id(screen.filmNumber)
@@ -527,6 +528,52 @@ struct PvPHallView: View {
         let item = search.pick()
         search.reset()
         onGuess(item, text)
+    }
+}
+
+/// The rivals on their seats, redrawn as the hall sways and the phone moves, without touching the rest of the hall.
+private struct PvPAudienceLayer: View {
+    @ObservedObject var overlay: HallOverlay
+    let rivals: [PvPRivalRow]
+    let isDuel: Bool
+    let frameHeight: CGFloat
+    let frameMidX: CGFloat
+    let width: CGFloat
+    let missTokens: [String: Int]
+    let duelFrames: (PvPRivalRow) -> (count: Int, misses: Int, solvedAt: Int?)
+
+    var body: some View {
+        let seats = PvPSeatLayout.seats(count: rivals.count, isDuel: isDuel, frameHeight: frameHeight,
+                                        frameMidX: frameMidX, width: width, sway: overlay.sway)
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(zip(rivals, seats)), id: \.0.id) { rival, seat in
+                PvPSeatAvatar(avatar: rival.avatar, ring: PvPRingState.rival(rival, isDuel: isDuel),
+                              size: seat.size, missToken: missTokens[rival.uid] ?? 0,
+                              frames: isDuel ? duelFrames(rival) : nil)
+                    .position(seat.center)
+                    .accessibilityLabel(rival.name)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .mask { phoneCutout }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Everything except the phone: its two faces, widened a little to cover the rounded body and edge.
+    private var phoneCutout: some View {
+        let phone = Path { path in
+            for face in overlay.phone where face.count > 2 {
+                path.addLines(face)
+                path.closeSubpath()
+            }
+        }
+        return Rectangle()
+            .overlay {
+                phone.fill(.black).blendMode(.destinationOut)
+                phone.stroke(.black, style: StrokeStyle(lineWidth: 6, lineJoin: .round)).blendMode(.destinationOut)
+            }
+            .compositingGroup()
     }
 }
 

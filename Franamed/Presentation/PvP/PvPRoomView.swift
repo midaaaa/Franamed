@@ -10,7 +10,6 @@ import SwiftUI
 struct PvPRoomView: View {
     @ObservedObject var viewModel: PvPMatchViewModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var isConfirmingLeave = false
     @State private var extraBots = 0
     let mediaFacade: MediaFacadeProtocol
     let onClose: () -> Void
@@ -29,13 +28,8 @@ struct PvPRoomView: View {
                             PvPPauseView(pause: pause) { viewModel.resume() }
                         }
                     }
-                    .navigationTitle(screen.chrome.title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { toolbar(screen.chrome) }
-                    .confirmationDialog(screen.chrome.leave.confirmation ?? "", isPresented: $isConfirmingLeave,
-                                        titleVisibility: .visible) {
-                        Button(screen.chrome.leave.confirmTitle, role: .destructive) { leave(screen.chrome.leave.kind) }
-                    }
             }
         }
         .providesWindowGeometry()
@@ -79,21 +73,28 @@ struct PvPRoomView: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ chrome: PvPChrome) -> some ToolbarContent {
+        // The same plain ✕ as the other modes; leaving a match asks first, in a menu under the button.
         ToolbarItem(placement: .topBarLeading) {
-            Button {
-                if chrome.leave.confirmation == nil {
-                    leave(chrome.leave.kind)
-                } else {
-                    isConfirmingLeave = true
-                }
-            } label: {
-                if chrome.leave.kind == .close {
+            if let confirmation = chrome.leave.confirmation {
+                Menu {
+                    Section(confirmation) {
+                        Button(chrome.leave.confirmTitle, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                            leave(chrome.leave.kind)
+                        }
+                    }
+                } label: {
                     Image(systemName: "xmark")
-                } else {
-                    Text(chrome.leave.title)
                 }
+                .accessibilityLabel(chrome.leave.title)
+            } else {
+                Button {
+                    leave(chrome.leave.kind)
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .accessibilityLabel(chrome.leave.title)
+                .keyboardShortcut(.cancelAction)
             }
-            .keyboardShortcut(.cancelAction)
         }
         #if DEBUG
         ToolbarItem(placement: .topBarTrailing) {

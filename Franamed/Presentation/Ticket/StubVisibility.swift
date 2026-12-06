@@ -20,4 +20,7 @@ struct StubVisibility: ViewModifier {
 extension EnvironmentValues {
     @Entry var ticketStubIsAway = false
     @Entry var ticketStubIsSnapshot = false
+    /// The tear engine is flattening the ticket with `drawingGroup`: UIKit-backed controls (menus,
+    /// text fields, paste buttons) can't be drawn there and must swap for plain look-alikes.
+    @Entry var ticketContentIsFlat = false
 }

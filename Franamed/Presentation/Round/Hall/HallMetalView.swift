@@ -176,6 +176,8 @@ final class HallLayerView: UIView {
                           viewSize: SIMD2(Float(key.size.width), Float(key.size.height)), pixelScale: Float(prepared.pixelScale))
         }
         args.glow.x = state?.pose?.settings.screenBloom ?? 0
+        let sway = prepared.motion?.sway ?? .zero
+        prepared.phone?.overlay.update(sway: sway, phone: phone?.silhouette(pixelScale: Float(prepared.pixelScale)) ?? [])
         if let draw = phone {
             args.glow.y = draw.veil
             prepared.phone?.show(draw.shownPoint, layout: draw.layout)

@@ -11,6 +11,8 @@ import simd
 import UIKit
 
 final class HallPhone: @unchecked Sendable {
+    /// Sway and silhouette of the last drawn frame, for SwiftUI layers over the hall.
+    let overlay = HallOverlay()
     struct Settings: Equatable, Sendable {
         var aim: Float = 0.5
         var width: Float = 0.85

@@ -50,13 +50,16 @@ struct PvPSeatLayout {
     }
 
     /// Seat centres, in rival order, in the space where the frame spans `0...frameHeight` vertically.
+    /// `sway` is the head sway the hall was drawn with, so the avatars move with the seats under them.
     static func seats(count: Int, isDuel: Bool, frameHeight: CGFloat, frameMidX: CGFloat, width: CGFloat,
-                      scene: HallScene = HallScene()) -> [Seat] {
+                      sway: SIMD2<Float> = .zero, scene: HallScene = HallScene()) -> [Seat] {
         guard count > 0, frameHeight > 0 else { return [] }
         let camera = HallCamera(scene: scene, frameTop: 0, frameBottom: frameHeight)
-        let eye = scene.eye
+        // The same shifted eye and principal point the hall shader uses (see `HallShaderArgs`).
+        let eye = scene.eye + SIMD3(sway.x, sway.y, 0)
         let focal = Float(camera.focal)
-        let center = SIMD2(Float(frameMidX), Float(camera.principalY))
+        let center = SIMD2(Float(frameMidX) + focal * sway.x / eye.z,
+                           Float(camera.principalY) - focal * sway.y / eye.z)
 
         func project(row: Int, x: Float, height: Float) -> CGPoint {
             let distance = eye.z - scene.rowPitch * Float(row + 1)

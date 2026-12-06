@@ -51,6 +51,13 @@ final class PvPScreenCanvas: ObservableObject {
     private static let idleInterval = Duration.milliseconds(120)
 
     private var renderedFingerprint: String?
+    /// Rendered frames by fingerprint: the countdown repeats the same pictures every film,
+    /// so after the first one each frame is just a lookup.
+    private var cache: [String: (HallPicture, HallFrameSample)] = [:]
+    private var cacheOrder: [String] = []
+    private static let cacheLimit = 48
+    /// Animation clocks snap to this step so repeated animations hit the cache.
+    private static let clockStep: TimeInterval = 1.0 / 30
 
     func clear() {
         picture = nil
@@ -64,6 +71,7 @@ final class PvPScreenCanvas: ObservableObject {
         var lastValue: Int?
         var valueChangedAt = start
         renderedFingerprint = nil
+        var nextFrame = ContinuousClock.now
         while !Task.isCancelled {
             guard let scene, pixelWidth > 0 else {
                 try? await Task.sleep(for: Self.idleInterval)
@@ -82,16 +90,46 @@ final class PvPScreenCanvas: ObservableObject {
                 previous = previous ?? (clock < PvPScreenArt.digitRoll ? countdown.value + 1 : nil)
             }
             let animating = PvPScreenArt.isAnimating(scene, clock: clock)
+            if animating { clock = (clock / Self.clockStep).rounded() * Self.clockStep }
             let fingerprint = PvPScreenArt.fingerprint(scene, clock: animating ? clock : .infinity)
+                + "|\(previous.map(String.init) ?? "-")|\(Int(pixelWidth))"
             if fingerprint != renderedFingerprint {
-                await render(scene, clock: clock, previous: previous)
+                if let cached = cache[fingerprint] {
+                    picture = cached.0
+                    light = cached.1
+                } else {
+                    await render(scene, clock: clock, previous: previous, key: fingerprint)
+                }
                 renderedFingerprint = fingerprint
             }
-            try? await Task.sleep(for: animating ? Self.animatedInterval : Self.idleInterval)
+            // Between digits the screen is still: use that second to render the next digit's roll ahead.
+            if !animating, case let .countdown(countdown) = scene, countdown.value > 1 {
+                await prerenderRoll(of: countdown, previous: countdown.value)
+            }
+            // Keep a steady beat: wait for the next frame slot rather than a full interval after the work.
+            nextFrame = nextFrame.advanced(by: animating ? Self.animatedInterval : Self.idleInterval)
+            if nextFrame < .now { nextFrame = .now }
+            try? await Task.sleep(until: nextFrame, clock: .continuous)
         }
     }
 
-    private func render(_ scene: PvPScreenScene, clock: TimeInterval, previous: Int?) async {
+    private func prerenderRoll(of countdown: PvPCountdownScene, previous: Int) async {
+        let next = PvPScreenScene.countdown(PvPCountdownScene(value: countdown.value - 1, film: countdown.film,
+                                                              title: countdown.title, detail: countdown.detail,
+                                                              isResume: countdown.isResume))
+        var clock: TimeInterval = 0
+        while clock < PvPScreenArt.digitRoll + 0.1, !Task.isCancelled {
+            let key = PvPScreenArt.fingerprint(next, clock: clock) + "|\(previous)|\(Int(pixelWidth))"
+            if cache[key] == nil {
+                await render(next, clock: clock, previous: previous, key: key, publishes: false)
+                await Task.yield()
+            }
+            clock += Self.clockStep
+        }
+    }
+
+    private func render(_ scene: PvPScreenScene, clock: TimeInterval, previous: Int?, key: String,
+                        publishes: Bool = true) async {
         let content = PvPScreenArt(scene: scene, clock: clock, previousValue: previous)
             .frame(width: Self.designSize.width, height: Self.designSize.height)
         let renderer = ImageRenderer(content: content)
@@ -102,8 +140,13 @@ final class PvPScreenCanvas: ObservableObject {
         async let made = HallPicture.make(image)
         let (light, picture) = await (sample, made)
         guard !Task.isCancelled else { return }
-        if let picture { self.picture = picture }
-        if let light { self.light = light }
+        if publishes, let picture { self.picture = picture }
+        if publishes, let light { self.light = light }
+        if let picture, let light {
+            cache[key] = (picture, light)
+            cacheOrder.append(key)
+            if cacheOrder.count > Self.cacheLimit { cache[cacheOrder.removeFirst()] = nil }
+        }
     }
 }
 
@@ -136,9 +179,9 @@ struct PvPScreenArt: View {
     static func fingerprint(_ scene: PvPScreenScene, clock: TimeInterval) -> String {
         switch scene {
         case let .countdown(countdown):
-            "\(countdown.value)|\(countdown.title)|\(countdown.detail ?? "")|\(clock)"
+            "\(countdown.value)|\(clock)"
         case let .results(reveal):
-            "\(reveal.film)|\(reveal.nextTimer?.text ?? "")|\(clock)"
+            "\(reveal.film)|\(clock)"
         case let .final(final):
             "\(final.title)|\(final.standings.map(\.score))|\(clock)"
         }
@@ -185,38 +228,26 @@ private struct PvPCountdownArt: View {
         let roll = ease(clock / PvPScreenArt.digitRoll)
         ZStack {
             ZStack {
+                // The new number drops in from above while the old one falls away below.
                 if let previous, roll < 1 {
                     digit(previous)
-                        .offset(y: -70 * roll)
+                        .offset(y: 70 * roll)
                         .opacity(1 - roll)
-                        .blur(radius: 8 * roll)
+                        .scaleEffect(1 - 0.12 * roll)
                 }
                 digit(scene.value)
-                    .offset(y: 70 * (1 - roll))
+                    .offset(y: -70 * (1 - roll))
                     .opacity(roll)
-                    .blur(radius: 8 * (1 - roll))
+                    .scaleEffect(1.12 - 0.12 * roll)
             }
-            .frame(width: 200, height: 170)
+            .frame(width: 260, height: 250)
             .clipped()
-            VStack {
-                Text(scene.title.uppercased())
-                    .font(.system(size: 17, weight: .semibold, design: .monospaced))
-                    .tracking(3)
-                    .foregroundStyle(.white.opacity(0.7))
-                Spacer()
-                if let detail = scene.detail {
-                    Text(detail)
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.75))
-                }
-            }
-            .padding(.vertical, 26)
         }
     }
 
     private func digit(_ value: Int) -> some View {
         Text("\(value)")
-            .font(.system(size: 150, weight: .semibold, design: .rounded))
+            .font(.system(size: 200, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(.white)
     }
@@ -228,35 +259,29 @@ private struct PvPRoomResultsArt: View {
     let reveal: PvPRevealScreen
     let clock: TimeInterval
 
-    private static let rowHeight: CGFloat = 34
-    private static let listTop: CGFloat = 62
+    private static let rowHeight: CGFloat = 42
+
+    /// The list sits in the middle of the screen however many players there are.
+    private static func listTop(rows: Int) -> CGFloat {
+        (PvPScreenCanvas.designSize.height - CGFloat(rows) * rowHeight) / 2
+    }
 
     var body: some View {
         let order = ease(phase(clock, from: PvPScreenArt.roomSums, to: PvPScreenArt.roomOrder))
         let sums = ease(phase(clock, from: PvPScreenArt.roomPoints, to: PvPScreenArt.roomSums))
         let rows = Array(reveal.board.prefix(8))
         ZStack(alignment: .topLeading) {
-            HStack {
-                Text("ИТОГИ · \(reveal.title.uppercased())")
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    .tracking(2.5)
-                    .foregroundStyle(.white.opacity(0.6))
-                Spacer()
-                if let timer = reveal.nextTimer, let next = reveal.next {
-                    Text("\(next) через \(timer.text)")
-                        .font(.system(size: 15, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-            }
-            .padding(.horizontal, 34)
-            .padding(.top, 24)
-
+            // Tied players share a place number but each keeps a line of its own.
+            let slots = Dictionary(uniqueKeysWithValues: rows.sorted {
+                ($0.placeAfter, $0.placeBefore) < ($1.placeAfter, $1.placeBefore)
+            }.enumerated().map { ($1.id, $0 + 1) })
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 let appear = ease(phase(clock, from: Double(index) * 0.07, to: Double(index) * 0.07 + 0.45))
-                let place = Double(row.placeBefore) + Double(row.placeAfter - row.placeBefore) * order
+                let slot = slots[row.id] ?? row.placeAfter
+                let place = Double(row.placeBefore) + Double(slot - row.placeBefore) * order
                 PvPBoardLine(row: row, sums: sums, order: order, appear: appear)
-                    .frame(width: 572, height: Self.rowHeight - 4)
-                    .offset(x: 34, y: Self.listTop + CGFloat(place - 1) * Self.rowHeight)
+                    .frame(width: 580, height: Self.rowHeight - 4)
+                    .offset(x: 30, y: Self.listTop(rows: rows.count) + CGFloat(place - 1) * Self.rowHeight)
             }
         }
     }
@@ -273,28 +298,28 @@ private struct PvPBoardLine: View {
         let shift = row.placeBefore - row.placeAfter
         HStack(spacing: 12) {
             Text("\(row.placeAfter)")
-                .font(.system(size: 17, weight: .bold, design: .monospaced))
+                .font(.system(size: 22, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white.opacity(order > 0.5 ? 0.9 : 0.35))
-                .frame(width: 22, alignment: .trailing)
+                .frame(width: 28, alignment: .trailing)
             PvPSeatAvatar(avatar: row.avatar,
                           ring: PvPRingState(kind: .frames(count: 1, misses: row.isSolved ? 0 : 1, solvedAt: row.isSolved ? 1 : nil)),
-                          size: 26)
+                          size: 32)
             VStack(alignment: .leading, spacing: 0) {
                 Text(row.isYou ? "\(row.name) · вы" : row.name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 21, weight: .semibold))
                     .lineLimit(1)
                 Text(row.detail)
-                    .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                    .font(.system(size: 14, weight: .medium).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.5))
             }
             Spacer(minLength: 8)
             Text(row.gained > 0 ? PvPScreenText.signed(row.gained) : "+0")
-                .font(.system(size: 16, weight: .bold, design: .monospaced))
+                .font(.system(size: 20, weight: .bold, design: .monospaced))
                 .foregroundStyle(row.gained > 0 ? PvPHealth.green : .white.opacity(0.35))
                 .opacity(1 - sums * 0.65)
             Text(PvPScreenText.number(Int(total.rounded())))
-                .font(.system(size: 18, weight: .bold, design: .monospaced))
-                .frame(width: 84, alignment: .trailing)
+                .font(.system(size: 23, weight: .bold, design: .monospaced))
+                .frame(width: 100, alignment: .trailing)
             Group {
                 if shift != 0 {
                     Text(shift > 0 ? "▲\(shift)" : "▼\(-shift)")
@@ -333,20 +358,6 @@ private struct PvPDuelResultsArt: View {
         let loserIsYou = clash.you.hpAfter < clash.you.hpBefore
         let hasDamage = clash.damage > 0
         ZStack {
-            VStack {
-                Text("ДУЭЛЬ · \(reveal.title.uppercased())")
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    .tracking(2.5)
-                    .foregroundStyle(.white.opacity(0.55))
-                Spacer()
-                if let timer = reveal.nextTimer, let next = reveal.next {
-                    Text("\(next) через \(timer.text)")
-                        .font(.system(size: 14, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.5))
-                }
-            }
-            .padding(.vertical, 22)
-
             side(clash.you, x: -190, hit: loserIsYou ? hit : 0)
             side(clash.rival, x: 190, hit: loserIsYou ? 0 : hit)
 

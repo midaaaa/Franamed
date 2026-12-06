@@ -41,6 +41,10 @@ final class FlipEngine: ObservableObject {
     var flightRenderer: (() -> FlipFlight?)?
     var frameInWindow: (() -> CGRect?)?
     var onCanvasHidden: ((Bool) -> Void)?
+    /// Called once the turn has come to rest and the canvas stops drawing.
+    var onPark: (() -> Void)?
+    /// Called after every presented frame; lets a caller swap a live view for the canvas without a blank frame.
+    var onDrawn: (() -> Void)?
 
     var isApproachingRest: Bool {
         !isDragging && abs(angle - target) < 20 * .pi / 180
@@ -117,6 +121,7 @@ final class FlipEngine: ObservableObject {
 
     func park() {
         lastTick = nil
+        onPark?()
     }
 
     // MARK: Simulation

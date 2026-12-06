@@ -104,6 +104,7 @@ struct FlipRenderer: UIViewRepresentable {
     var snapsTear = false
     var paperCore = TicketInk.light.core
     let providesSnapshot: Bool
+    var outline: FlipOutline?
 
     func makeCoordinator() -> Coordinator { Coordinator(engine: engine) }
 
@@ -164,7 +165,7 @@ struct FlipRenderer: UIViewRepresentable {
         coordinator.frontTexture = frontTexture
         coordinator.backTexture = backTexture
         coordinator.stubSize = stubSize
-        coordinator.setOutline(size: stubSize, edgeStyle: edgeStyle, edge: tear.edge)
+        coordinator.setOutline(size: stubSize, edgeStyle: edgeStyle, edge: tear.edge, custom: outline)
         let lightChanged = coordinator.lighting != lighting || coordinator.tilt != tilt
             || coordinator.paperCore != paperCore
         coordinator.lighting = lighting
@@ -210,6 +211,7 @@ struct FlipRenderer: UIViewRepresentable {
         private var outlineSize: CGSize = .zero
         private var outlineStyle: TicketEdgeStyle = .scalloped
         private var outlineEdge = TearEdge.plain
+        private var outlineCustom: FlipOutline?
 
         private static let tearSegments = 160
         private var tear = FlipTearMotion()
@@ -220,13 +222,16 @@ struct FlipRenderer: UIViewRepresentable {
 
         func snapTear() { tear.snap() }
 
-        func setOutline(size: CGSize, edgeStyle: TicketEdgeStyle, edge: TearEdge) {
-            outlineChanged = size.width > 1 && (size != outlineSize || edgeStyle != outlineStyle || edge != outlineEdge)
+        func setOutline(size: CGSize, edgeStyle: TicketEdgeStyle, edge: TearEdge, custom: FlipOutline? = nil) {
+            outlineChanged = size.width > 1 && (size != outlineSize || edgeStyle != outlineStyle || edge != outlineEdge
+                                                || custom != outlineCustom)
             guard outlineChanged else { return }
             outlineSize = size
             outlineStyle = edgeStyle
             outlineEdge = edge
-            outline = FlipEdge.outline(size: size, edgeStyle: edgeStyle, edge: edge)
+            outlineCustom = custom
+            outline = custom.map { FlipEdge.outline(size: size, custom: $0) }
+                ?? FlipEdge.outline(size: size, edgeStyle: edgeStyle, edge: edge)
             outlineBuffer = outline.vertices.isEmpty ? nil : device?.makeBuffer(
                 bytes: outline.vertices,
                 length: outline.vertices.count * MemoryLayout<FlipEdge.Vertex>.stride,
@@ -321,6 +326,7 @@ struct FlipRenderer: UIViewRepresentable {
                 commandBuffer.present(drawable)
                 commandBuffer.commit()
             }
+            engine.onDrawn?()
         }
 
         static func tearMargin(forStubWidth width: CGFloat) -> CGFloat {
@@ -362,7 +368,7 @@ struct FlipRenderer: UIViewRepresentable {
             let view = FlipRenderer.makeMetalView(coordinator: flight, sharing: self)
             view.isPaused = true
             (view.layer as? CAMetalLayer)?.presentsWithTransaction = true
-            flight.setOutline(size: stubSize, edgeStyle: outlineStyle, edge: outlineEdge)
+            flight.setOutline(size: stubSize, edgeStyle: outlineStyle, edge: outlineEdge, custom: outlineCustom)
             return FlipFlight(coordinator: flight, view: view)
         }
 

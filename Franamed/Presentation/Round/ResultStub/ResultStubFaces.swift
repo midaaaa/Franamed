@@ -45,14 +45,15 @@ struct ResultStubFront: View {
     @ViewBuilder
     private var serviceLine: some View {
         if let header = content.header {
+            // Same places as the other modes: the time where the date goes, the frame dots on the right.
             HStack(spacing: 8) {
-                ResultStubDots(progress: content.progress)
+                ResultStubTimer(header: header)
                 Spacer(minLength: 4)
                 if let badge = header.badge {
                     ResultStubBadge(badge: badge)
                     Spacer(minLength: 4)
                 }
-                ResultStubTimer(header: header)
+                ResultStubDots(progress: content.progress)
             }
             .frame(height: Self.stripHeight)
         } else {

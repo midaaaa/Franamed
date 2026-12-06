@@ -55,6 +55,9 @@ nonisolated struct TicketTearConfig: Sendable, Equatable {
     var detachFlightDistance: CGFloat = 0
     var detachFadeFraction: Double = 0.45
     var detachPushDelay: TimeInterval = 0.1
+    /// When set, a torn stub doesn't fly off: it glides to this distance below the perforation,
+    /// lies flat and stays fully opaque, so a SwiftUI copy can take over in the same place.
+    var detachSettleDistance: CGFloat?
 
     // MARK: Return
 

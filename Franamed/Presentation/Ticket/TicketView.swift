@@ -41,6 +41,9 @@ struct TicketView: View {
     @State private var isStubResumable = false
     @State private var hasVerticalToolbar = false
     @State private var keyboardTop: CGFloat?
+    @State private var isConfirmingPvPLeave = false
+    @State private var didNudgeRoomSwipe = false
+    @AppStorage(PvPRoomSwipe.storageKey) private var pvpRoomSwipe = PvPRoomSwipe.rubberBand.rawValue
 
     @AppStorage(TicketEdgeStyle.storageKey) private var hasScallops = false
 
@@ -58,6 +61,11 @@ struct TicketView: View {
                 .environment(\.posterTiltIsCovered, isTicketCovered)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    #if DEBUG
+                    if viewModel.mode == .pvp {
+                        ToolbarItem(placement: .topBarLeading) { PvPTicketOptionsMenu() }
+                    }
+                    #endif
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             isShowingProfile = true
@@ -65,6 +73,14 @@ struct TicketView: View {
                             Image(systemName: "person.crop.circle")
                         }
                     }
+                }
+                .confirmationDialog(pvp.kind == .duel ? "Выйти из дуэли?" : "Выйти из комнаты?",
+                                    isPresented: $isConfirmingPvPLeave, titleVisibility: .visible) {
+                    Button("Выйти", role: .destructive) { Task { await pvp.leave() } }
+                }
+                .onChange(of: pvp.roomSettings?.mediaType) { _, media in
+                    guard let media else { return }
+                    flyToPvPRoom(media)
                 }
                 .onChange(of: coordinator.presentedRound) { _, round in
                     guard round == nil else { return }
@@ -197,6 +213,7 @@ struct TicketView: View {
         }
         .task { await viewModel.loadGenreNames() }
         .task { await PvPTicketStyle.prepareShaders() }
+        .task { TicketSounds.shared.prepare() }
         .task { await playlists.load() }
     }
 
@@ -224,6 +241,8 @@ struct TicketView: View {
         if card.mode == .pvp {
             PvPTicketView(model: pvp, mediaType: viewModel.mediaType, width: width, posterHeight: posterHeight,
                           edgeStyle: edgeStyle)
+                // A room of the other media type swaps the ticket while it is off screen.
+                .id(viewModel.mediaType)
         } else {
             TicketFaceView(
             card: card,
@@ -252,7 +271,8 @@ struct TicketView: View {
     }
 
     private func canStartCardDrag(at point: CGPoint, width: CGFloat, posterHeight: CGFloat) -> Bool {
-        // In a PvP room the stub is torn off to get ready, so it can't also swipe the card.
+        // In a PvP room the stub is torn off to get ready, so only the poster takes a swipe —
+        // and then only to resist it (see `PvPRoomSwipe`).
         if currentCard.mode == .pvp { return pvp.room == nil || point.y < posterHeight }
         guard point.y >= posterHeight, currentCard.canTear else { return true }
         guard !isStubResumable else { return false }
@@ -367,17 +387,63 @@ struct TicketView: View {
 
     // MARK: Swipe
 
+    private var isInPvPRoom: Bool { currentCard.mode == .pvp && pvp.room != nil }
+
+    private var roomSwipe: PvPRoomSwipe { PvPRoomSwipe(rawValue: pvpRoomSwipe) ?? .rubberBand }
+
     private func dragChanged(_ translation: CGSize) {
         if !isDraggingCard {
             isDraggingCard = true
             isRasterized = true
+            didNudgeRoomSwipe = false
+            pvp.isEnteringCode = false
+        }
+        if isInPvPRoom {
+            roomDragChanged(translation)
+            return
         }
         cardOffset = pixelGrid.snapped(translation)
         cardTilt = TicketSwipe.tiltDegrees(for: translation, zoom: TicketStyle.zoom(forWidth: ticketWidth))
     }
 
+    /// Inside a room the ticket must stay put — the lobby lives on it — so a swipe only meets resistance.
+    private func roomDragChanged(_ translation: CGSize) {
+        let distance = hypot(translation.width, translation.height)
+        switch roomSwipe {
+        case .blocked:
+            if !didNudgeRoomSwipe, distance > 8 {
+                didNudgeRoomSwipe = true
+                Haptics.shared.play(.menuSelect)
+            }
+        case .rubberBand, .leaveMenu:
+            let held = CGSize(width: Self.rubber(translation.width), height: Self.rubber(translation.height))
+            cardOffset = pixelGrid.snapped(held)
+            cardTilt = TicketSwipe.tiltDegrees(for: held, zoom: TicketStyle.zoom(forWidth: ticketWidth))
+            if !didNudgeRoomSwipe, distance > TicketMotion.commitDistance {
+                didNudgeRoomSwipe = true
+                Haptics.shared.play(.menuSelect)
+            }
+        }
+    }
+
+    /// Gives a few points, never more: the further you pull, the less it follows.
+    private static func rubber(_ value: CGFloat) -> CGFloat {
+        let reach: CGFloat = 16
+        return (value < 0 ? -1 : 1) * reach * (1 - exp(-abs(value) / 70))
+    }
+
     private func dragEnded(translation: CGSize, velocity: CGSize) {
         isDraggingCard = false
+        if isInPvPRoom {
+            withAnimation(TicketMotion.snapBack) {
+                cardOffset = .zero
+                cardTilt = 0
+            }
+            if roomSwipe == .leaveMenu, TicketSwipe.makeThrow(translation: translation, velocity: velocity) != nil {
+                isConfirmingPvPLeave = true
+            }
+            return
+        }
         guard let thrown = TicketSwipe.makeThrow(translation: translation, velocity: velocity) else {
             withAnimation(TicketMotion.snapBack) {
                 cardOffset = .zero
@@ -392,6 +458,7 @@ struct TicketView: View {
 
         isTransitioning = true
         isRasterized = true
+        TicketSounds.shared.play(.flight)
         withAnimation(TicketMotion.flyOut) {
             cardOffset = CGSize(width: thrown.direction.width * flight,
                                 height: thrown.direction.height * flight)
@@ -412,13 +479,41 @@ struct TicketView: View {
 
     private var edgeStyle: TicketEdgeStyle { TicketEdgeStyle(hasScallops: hasScallops) }
 
-    /// Typing a PvP room code: raise the ticket so the code on the stub stays above the keyboard.
+    /// Typing a PvP room code: raise the ticket just enough that the code row sits right above the keyboard.
     private var keyboardLift: CGFloat {
-        guard currentCard.mode == .pvp, pvp.isEnteringCode, let keyboardTop, cardSize.height > 0 else { return 0 }
-        let stubHeight = TicketStubMetrics.height(width: cardSize.width, edgeStyle: edgeStyle)
-        // Keep the code row (about half way down the stub) a little above the keyboard.
-        let codeBottom = restingCardFrame.maxY - stubHeight * 0.35
-        return min(0, keyboardTop - 16 - codeBottom)
+        guard currentCard.mode == .pvp, pvp.isEnteringCode, let keyboardTop, cardSize.height > 0,
+              pvp.codeRowBottom > 0 else { return 0 }
+        let codeBottom = restingCardFrame.minY + pvp.codeRowBottom
+        return min(0, keyboardTop - Self.keyboardGap - codeBottom)
+    }
+
+    private static let keyboardGap: CGFloat = 10
+
+    /// Joining a room of the other media type: throw the ticket the way a vertical swipe would,
+    /// so it comes back as the Movies or TV ticket the room plays.
+    private func flyToPvPRoom(_ media: MediaType) {
+        guard viewModel.mode == .pvp, media != viewModel.mediaType else { return }
+        guard !isTransitioning else {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(200))
+                flyToPvPRoom(media)
+            }
+            return
+        }
+        var step = 1
+        while viewModel.mediaType.advanced(by: step) != media, step < 4 { step += 1 }
+        let direction = CGSize(width: 0, height: -1)
+        let flight = TicketSwipe.flightDistance(direction: direction, card: restingCardFrame, screen: window.size)
+        pvp.isEnteringCode = false
+        isTransitioning = true
+        TicketSounds.shared.play(.flight)
+        // Slower than a flick: nobody's finger threw it, so let the eye follow it out and back.
+        withAnimation(.easeIn(duration: 0.42)) {
+            cardOffset = CGSize(width: 0, height: -flight)
+            cardTilt = TicketSwipe.flightTilt(from: 0, direction: direction)
+        } completion: {
+            settle(changesMode: false, step: step, animation: .spring(response: 0.75, dampingFraction: 0.86))
+        }
     }
 
     private var ticketWidth: CGFloat {
@@ -444,7 +539,7 @@ struct TicketView: View {
                width: cardSize.width, height: cardSize.height)
     }
 
-    private func settle(changesMode: Bool, step: Int) {
+    private func settle(changesMode: Bool, step: Int, animation: Animation = TicketMotion.settle) {
         var swap = Transaction()
         swap.disablesAnimations = true
         withTransaction(swap) {
@@ -459,7 +554,7 @@ struct TicketView: View {
         }
 
         Task { @MainActor in
-            withAnimation(TicketMotion.settle) {
+            withAnimation(animation) {
                 cardOffset = .zero
                 cardTilt = 0
             } completion: {

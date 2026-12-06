@@ -39,6 +39,8 @@ struct ResultStubPeek: View {
     var header: ResultStubHeader?
     /// PvP: your own result while the answer is still closed for the others.
     var settled: RoundOutcome?
+    /// PvP: your own result rips or heals the ticket as soon as it's in, before the round results.
+    var tearsWhenSettled = false
 
     @AppStorage(TicketEdgeStyle.storageKey) private var hasScallops = false
     @Environment(\.resultStubWidth) private var stubWidth
@@ -188,8 +190,9 @@ struct ResultStubPeek: View {
     }
 
     private var tear: FlipTear {
-        FlipTear.round(seed: tearSeed, attemptsMade: attemptsMade,
-                       frameCount: frameCount, outcome: outcome, hasLanded: hasLanded)
+        let early = tearsWhenSettled && outcome == nil ? settled : nil
+        return FlipTear.round(seed: tearSeed, attemptsMade: attemptsMade,
+                              frameCount: frameCount, outcome: outcome ?? early, hasLanded: hasLanded || early != nil)
     }
 
     private var tearSeed: UInt64 {
