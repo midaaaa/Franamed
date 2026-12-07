@@ -8628,6 +8628,16 @@
         }
       }
     },
+    "This app uses the TMDB API but is not endorsed or certified by TMDB." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это приложение использует TMDB API, но не одобрено и не сертифицировано TMDB."
+          }
+        }
+      }
+    },
     "This movie is already scheduled for another day." : {
       "localizations" : {
         "en" : {

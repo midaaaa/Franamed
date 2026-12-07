@@ -126,6 +126,22 @@ struct ProfileSheet: View {
                         Text("All titles will become new again. This cannot be undone.")
                     }
                 }
+
+                Section {
+                    VStack(spacing: 10) {
+                        Image("TMDB_logo")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 12)
+
+                        Text("This app uses the TMDB API but is not endorsed or certified by TMDB.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 280)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
             .navigationTitle("Profile")
             .fullScreenCover(isPresented: $isCurating) {
