@@ -20,7 +20,6 @@ struct TicketView: View {
     @State private var filtersSheetMediaType: MediaType?
     @State private var playlistSheet: PlaylistSheetRoute?
     @State private var isShowingProfile = false
-    @State private var isRoundDismissLocked = false
     @State private var stubReturnToken = 0
     @State private var isCardLocked = false
     @State private var isStubAway = false
@@ -80,7 +79,6 @@ struct TicketView: View {
                             playlists: playlists,
                             playlistID: viewModel.mode == .collection ? playlists.selectedID(for: mediaType) : nil,
                             ticketSeed: tearSeed,
-                            isDismissLocked: $isRoundDismissLocked,
                             onPlaylistEmpty: {
                                 Task {
                                     await playlists.reloadPlayable()
@@ -100,7 +98,7 @@ struct TicketView: View {
                         }
                     }
                     .ignoresSafeArea()
-                    .interactiveDismissDisabled(isRoundDismissLocked)
+                    .interactiveDismissDisabled()
                     .environment(\.resultStubWidth, ticketWidth)
                     .navigationTransition(.zoom(sourceID: mediaType, in: posterZoom))
                 }

@@ -12,7 +12,6 @@ struct RoundView: View {
     @StateObject private var viewModel: RoundViewModel
     @StateObject private var frames = RoundFrames()
     @State private var phone = HallPhone()
-    @State private var isPhoneHeld = false
     @AppStorage(DebugSettings.phonePortraitKey) private var isPhonePortrait = HallPhone.Settings().isPortrait
     @AppStorage(DebugSettings.phoneSlowFinderKey) private var phoneSlowFinder = HallPhone.Settings().slowFinder
     @AppStorage(DebugSettings.phoneBloomKey) private var phoneBloom = Double(HallPhone.Settings().bloom)
@@ -56,7 +55,6 @@ struct RoundView: View {
     @State private var isFormDismissed = false
     @State private var formCollapse: CGFloat = 0
     @State private var isShareLifted = false
-    @Binding private var isDismissLocked: Bool
     private let mode: TicketGameMode
     @ObservedObject private var playlists: PlaylistsViewModel
     private let playlistID: String?
@@ -126,8 +124,7 @@ struct RoundView: View {
                                     room: (safeWidth - max(frameWidth, formOuterWidth)) / 2)
     }
 
-    init(mediaFacade: MediaFacadeProtocol, mediaType: MediaType = .movie, mode: TicketGameMode = .random, filters: MediaFilters = MediaFilters(), frameCount: Int = 6, shuffle: ShuffleMode = .smart, playlists: PlaylistsViewModel, playlistID: String? = nil, ticketSeed: UInt64 = FlipTear.randomSeed(), isDismissLocked: Binding<Bool> = .constant(false), onPlaylistEmpty: @escaping () -> Void = {}) {
-        _isDismissLocked = isDismissLocked
+    init(mediaFacade: MediaFacadeProtocol, mediaType: MediaType = .movie, mode: TicketGameMode = .random, filters: MediaFilters = MediaFilters(), frameCount: Int = 6, shuffle: ShuffleMode = .smart, playlists: PlaylistsViewModel, playlistID: String? = nil, ticketSeed: UInt64 = FlipTear.randomSeed(), onPlaylistEmpty: @escaping () -> Void = {}) {
         self.onPlaylistEmpty = onPlaylistEmpty
         self.mode = mode
         self.playlists = playlists
@@ -264,9 +261,7 @@ struct RoundView: View {
         .onChange(of: isAnswerFieldFocused) { _, focused in
             if focused { phone.stow() } else if viewModel.outcome == nil { phone.unstow() } else { phone.forgetStow() }
         }
-        .onChange(of: isPhoneHeld || isShareLifted, initial: true) { _, locked in isDismissLocked = locked }
         .onAppear {
-            phone.onHeldChange = { isPhoneHeld = $0 }
             phone.onNoticeRewake = { [phone] in
                 Task { phone.setNotice(await HallPhoneAppRender.lockScreen(time: .now)) }
             }
