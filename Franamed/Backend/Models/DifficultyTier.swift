@@ -16,9 +16,9 @@ enum DifficultyTier: String, Codable, Sendable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .hard: "Сложный"
-        case .medium: "Средний"
-        case .easy: "Лёгкий"
+        case .hard: String(localized: "Hard")
+        case .medium: String(localized: "Medium")
+        case .easy: String(localized: "Easy")
         }
     }
 }

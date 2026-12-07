@@ -74,7 +74,7 @@ struct TicketStubBody: View {
             }
             TicketFilterSummaryView(summary: TicketFilterSummary(setup: setup, genreNames: genreNames))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            TicketPlayCode(caption: "ИГРАТЬ", serial: serial)
+            TicketPlayCode(caption: String(localized: "PLAY"), serial: serial)
                 .padding(.top, TicketStyle.codeGap)
         }
         .modifier(TicketStubLayout(serial: serial))

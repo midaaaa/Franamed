@@ -18,13 +18,13 @@ enum BackendError: Error, LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: "Не удалось собрать адрес запроса"
-        case .invalidResponse: "Сервер вернул неожиданный ответ"
+        case .invalidURL: String(localized: "Could not build request URL")
+        case .invalidResponse: String(localized: "Server returned an unexpected response")
         case let .api(_, _, message): message
-        case let .decoding(detail): "Не удалось разобрать ответ: \(detail)"
-        case .notSignedIn: "Нужно войти в аккаунт"
-        case let .keychainFailure(status): "Не удалось сохранить данные входа (код \(status))"
-        case .randomGeneratorUnavailable: "Не удалось создать ключ устройства"
+        case let .decoding(detail): String(localized: "Failed to decode response: \(detail)")
+        case .notSignedIn: String(localized: "Sign in required")
+        case let .keychainFailure(status): String(localized: "Failed to save credentials (code \(status))")
+        case .randomGeneratorUnavailable: String(localized: "Failed to generate device key")
         }
     }
 

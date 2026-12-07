@@ -12,10 +12,10 @@ enum TicketGameMode: Int, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .random: "Наугад"
-        case .pvp: "Дуэль"
-        case .curated: "Сеанс"
-        case .collection: "Подборки"
+        case .random: String(localized: "Random")
+        case .pvp: String(localized: "Duel")
+        case .curated: String(localized: "Showtime")
+        case .collection: String(localized: "Playlists")
         }
     }
 

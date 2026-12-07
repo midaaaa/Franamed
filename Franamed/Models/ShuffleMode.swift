@@ -13,8 +13,8 @@ enum ShuffleMode: Hashable, CaseIterable {
 
     var summary: String {
         switch self {
-        case .smart: "Сначала новые, потом те, что были давно."
-        case .random: "Выключено — любой подходящий, сыгранный тоже."
+        case .smart: String(localized: "New ones first, then older ones.")
+        case .random: String(localized: "Off — any match, including played.")
         }
     }
 }

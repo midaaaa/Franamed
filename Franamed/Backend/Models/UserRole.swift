@@ -24,9 +24,9 @@ enum UserRole: String, Codable, Sendable, CaseIterable, Comparable {
 
     var displayName: String {
         switch self {
-        case .user: "Игрок"
-        case .moderator: "Модератор"
-        case .admin: "Админ"
+        case .user: String(localized: "Player")
+        case .moderator: String(localized: "Moderator")
+        case .admin: String(localized: "Admin")
         }
     }
 }

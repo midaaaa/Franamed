@@ -185,47 +185,47 @@ struct RoundView: View {
                 #if DEBUG
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Menu("Телефон", systemImage: isPhonePortrait ? "iphone" : "iphone.landscape") {
-                            percentPicker("Поворот к краям", "Насколько телефон смотрит в угол", $phoneAim,
+                        Menu("Phone", systemImage: isPhonePortrait ? "iphone" : "iphone.landscape") {
+                            percentPicker("Edge tilt", "How much the phone turns toward corners", $phoneAim,
                                           HallPhone.Settings.aimStops)
-                            percentPicker("Размер в руке", "Доля ширины экрана", $phoneWidth,
+                            percentPicker("Size in hand", "Share of screen width", $phoneWidth,
                                           HallPhone.Settings.widthStops)
                             Toggle(isOn: $showsPhoneGrid) {
-                                Text("Сетка")
-                                Text("Линии 3×3")
+                                Text("Grid")
+                                Text("3×3 lines")
                             }
                             Picker(selection: $isPhoneWide) {
                                 Text("4:3").tag(false)
                                 Text("16:9").tag(true)
                             } label: {
-                                Text("Кадр камеры")
-                                Text("16:9 ближе в 1,33 раза")
+                                Text("Camera frame")
+                                Text("16:9 is 1.33× closer")
                             }
                             .pickerStyle(.menu)
                             Toggle(isOn: $phoneSlowFinder) {
-                                Text("Экран 30 fps")
-                                Text("Как у камеры")
+                                Text("30 fps screen")
+                                Text("Like a camera")
                             }
-                            levelPicker("Свет от телефона", "Ореол вокруг экрана", $phoneBloom)
-                            levelPicker("Свет от кадра", "Ореол вокруг экрана в зале", $screenBloom)
+                            levelPicker("Phone glow", "Halo around the screen", $phoneBloom)
+                            levelPicker("Frame glow", "Halo around the hall screen", $screenBloom)
                             ControlGroup {
                                 colorButton(HallPhoneColor.white)
                                 colorButton(HallPhoneColor.black)
                                 colorButton(phoneCustomColor)
-                                Button("Свой цвет", systemImage: "paintpalette") { isPickingPhoneColor = true }
+                                Button("Custom color", systemImage: "paintpalette") { isPickingPhoneColor = true }
                             } label: {
-                                Text("Цвет корпуса")
+                                Text("Body color")
                             }
                             .controlGroupStyle(.palette)
                             Toggle(isOn: $isStatsMocked) {
-                                Text("Моки статистики")
-                                Text("Случайная стата после ответа")
+                                Text("Mock stats")
+                                Text("Random stats after answer")
                             }
                         }
                     }
                 }
                 .sheet(isPresented: $isPickingPhoneColor) {
-                    ColorPicker("Цвет корпуса", selection: Binding(
+                    ColorPicker("Body color", selection: Binding(
                         get: { Color(uiColor: HallPhoneColor.uiColor(phoneColor)) },
                         set: { color in
                             phoneCustomColor = HallPhoneColor.hex(UIColor(color))
@@ -345,7 +345,7 @@ struct RoundView: View {
         }
     }
 
-    private func percentPicker(_ title: String, _ detail: String, _ value: Binding<Double>,
+    private func percentPicker(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ value: Binding<Double>,
                                _ stops: [Double]) -> some View {
         let rounded = Binding(get: { (value.wrappedValue * 100).rounded() / 100 }, set: { value.wrappedValue = $0 })
         return Picker(selection: rounded) {
@@ -357,11 +357,11 @@ struct RoundView: View {
         .pickerStyle(.menu)
     }
 
-    private func levelPicker(_ title: String, _ detail: String, _ level: Binding<Double>) -> some View {
+    private func levelPicker(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ level: Binding<Double>) -> some View {
         Picker(selection: level) {
-            Text("Выкл").tag(0.0)
-            Text("Слабо").tag(0.5)
-            Text("Сильно").tag(1.0)
+            Text("Off").tag(0.0)
+            Text("Weak").tag(0.5)
+            Text("Strong").tag(1.0)
         } label: {
             Text(title)
             Text(detail)
@@ -422,12 +422,12 @@ struct RoundView: View {
     }
 
     private var nextAction: AnswerBarNext {
-        guard mode == .collection else { return AnswerBarNext(title: "Дальше") }
+        guard mode == .collection else { return AnswerBarNext(title: String(localized: "Next")) }
         guard let ticket = answeredTicket ?? storedPlaylistTicket, ticket.isFinished else {
-            return AnswerBarNext(title: "Следующий")
+            return AnswerBarNext(title: String(localized: "Next item"))
         }
         let badge = ticket.isPerfect ? "100%" : "\(ticket.correctPercent)%"
-        return AnswerBarNext(title: "Дальше", badge: badge, stamp: playlistFinish)
+        return AnswerBarNext(title: String(localized: "Next"), badge: badge, stamp: playlistFinish)
     }
 
     private func collapseForm() {

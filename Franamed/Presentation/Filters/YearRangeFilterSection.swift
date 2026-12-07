@@ -12,8 +12,8 @@ struct YearRangeFilterSection: View {
 
     let earliestYear: Int
     let currentYear: Int
-    var headerTitle: String = "Годы выхода"
-    var footerText: String = "Год выхода."
+    var headerTitle: LocalizedStringKey = "Release years"
+    var footerText: LocalizedStringKey = "Release year."
 
     @Binding var isEnabled: Bool
     @Binding var yearFrom: Int
@@ -21,13 +21,13 @@ struct YearRangeFilterSection: View {
 
     var body: some View {
         Section {
-            Toggle("Задать диапазон", isOn: $isEnabled)
+            Toggle("Set range", isOn: $isEnabled)
             if isEnabled {
                 HStack {
-                    yearPicker("От", selection: $yearFrom) { newValue in
+                    yearPicker("From", selection: $yearFrom) { newValue in
                         if newValue > yearTo { yearTo = newValue }
                     }
-                    yearPicker("До", selection: $yearTo) { newValue in
+                    yearPicker("To", selection: $yearTo) { newValue in
                         if newValue < yearFrom { yearFrom = newValue }
                     }
                 }
@@ -40,7 +40,7 @@ struct YearRangeFilterSection: View {
         }
     }
 
-    private func yearPicker(_ title: String, selection: Binding<Int>, onChange: @escaping (Int) -> Void) -> some View {
+    private func yearPicker(_ title: LocalizedStringKey, selection: Binding<Int>, onChange: @escaping (Int) -> Void) -> some View {
         Picker(title, selection: selection) {
             ForEach(earliestYear...currentYear, id: \.self) { year in
                 Text("\(year)").tag(year)

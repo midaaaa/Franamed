@@ -36,10 +36,10 @@ struct RoundFiltersView: View {
         )
     }
 
-    private var yearSectionFooterText: String {
+    private var yearSectionFooterText: LocalizedStringKey {
         switch viewModel.mediaType {
-        case .movie: "Год премьеры фильма."
-        case .tv: "Год выхода первого сезона."
+        case .movie: "Movie release year."
+        case .tv: "First season release year."
         }
     }
 
@@ -61,9 +61,9 @@ struct RoundFiltersView: View {
                 )
 
                 OptionalThresholdFilterSection(
-                    title: "Рейтинг",
-                    toggleTitle: "Не ниже",
-                    footer: "Средняя оценка зрителей на TMDB.",
+                    title: "Rating",
+                    toggleTitle: "At least",
+                    footer: "Average TMDB viewer rating.",
                     range: 0...10,
                     step: 0.5,
                     defaultValue: RoundFiltersViewModel.defaultMinRating,
@@ -75,9 +75,9 @@ struct RoundFiltersView: View {
                 GenresFilterSection(viewModel: viewModel)
 
                 OptionalThresholdFilterSection(
-                    title: "Оценки",
-                    toggleTitle: "Не меньше",
-                    footer: "Сколько зрителей поставили оценку. Рейтинг по паре оценок ненадёжен.",
+                    title: "Votes",
+                    toggleTitle: "Minimum",
+                    footer: "Number of viewer votes. Ratings with few votes are unreliable.",
                     range: 0...5000,
                     step: 100,
                     defaultValue: RoundFiltersViewModel.defaultMinVoteCount,
@@ -88,7 +88,7 @@ struct RoundFiltersView: View {
 
                 LanguageFilterSection(selectedCodes: $viewModel.filters.originalLanguages)
             }
-            .navigationTitle("Фильтры")
+            .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(viewModel.hasChanges)
             .toolbar { toolbarContent }
@@ -105,7 +105,7 @@ struct RoundFiltersView: View {
         ToolbarItem(placement: .cancellationAction) {
             if viewModel.hasChanges {
                 Menu {
-                    Button("Выйти без сохранения", role: .destructive) {
+                    Button("Discard changes", role: .destructive) {
                         dismiss()
                     }
                 } label: {
@@ -120,7 +120,7 @@ struct RoundFiltersView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Button("Очистить", systemImage: "arrow.counterclockwise") {
+            Button("Clear", systemImage: "arrow.counterclockwise") {
                 viewModel.clearFilters()
             }
             .disabled(!viewModel.hasFilters)

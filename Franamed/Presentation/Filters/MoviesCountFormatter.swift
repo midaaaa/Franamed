@@ -14,35 +14,25 @@ enum MoviesCountFormatter {
 
     static func applyButtonTitle(for resultsCount: Int?, mediaType: MediaType) -> String {
         guard let resultsCount else {
-            return "Применить"
+            return String(localized: "Apply")
         }
 
         let cappedCount = min(resultsCount, maxReachableResults)
         guard cappedCount > 0 else {
-            return "Ничего не найдено"
+            return String(localized: "Nothing found")
         }
 
-        let countText = cappedCount >= maxReachableResults ? "10 000+" : cappedCount.formatted()
-        return "Применить (~\(countText) \(pluralizedWord(for: cappedCount, mediaType: mediaType)))"
-    }
-
-    private static func pluralizedWord(for count: Int, mediaType: MediaType) -> String {
-        let remainder100 = count % 100
-        let remainder10 = count % 10
-
-        let forms: (one: String, few: String, many: String) = switch mediaType {
-        case .movie: ("фильм", "фильма", "фильмов")
-        case .tv: ("сериал", "сериала", "сериалов")
+        if cappedCount >= maxReachableResults {
+            let maxText = "\(maxReachableResults.formatted())+"
+            return switch mediaType {
+            case .movie: String(localized: "Apply (~\(maxText) movies)")
+            case .tv: String(localized: "Apply (~\(maxText) series)")
+            }
         }
 
-        if (11...14).contains(remainder100) {
-            return forms.many
-        }
-
-        switch remainder10 {
-        case 1: return forms.one
-        case 2, 3, 4: return forms.few
-        default: return forms.many
+        return switch mediaType {
+        case .movie: String(localized: "Apply (~\(cappedCount) movies)")
+        case .tv: String(localized: "Apply (~\(cappedCount) series)")
         }
     }
 }

@@ -21,15 +21,15 @@ enum MediaType: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .movie: "Фильмы"
-        case .tv: "Сериалы"
+        case .movie: String(localized: "Movies")
+        case .tv: String(localized: "Series")
         }
     }
 
     var pluralLowercased: String {
         switch self {
-        case .movie: "фильмы"
-        case .tv: "сериалы"
+        case .movie: String(localized: "movies")
+        case .tv: String(localized: "series")
         }
     }
 }

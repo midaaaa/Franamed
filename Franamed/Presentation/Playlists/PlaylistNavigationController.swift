@@ -109,7 +109,7 @@ final class PlaylistNavigationController: UINavigationController {
         host.view.backgroundColor = .clear
         host.clampsScroll = true
         let item = host.navigationItem
-        item.backButtonTitle = "Подборки"
+        item.backButtonTitle = String(localized: "Playlists")
         item.largeTitleDisplayMode = .never
         item.backButtonDisplayMode = .minimal
         item.leftBarButtonItem = sortItem()
@@ -117,7 +117,7 @@ final class PlaylistNavigationController: UINavigationController {
         let search = UISearchController(searchResultsController: nil)
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false
-        search.searchBar.placeholder = "Название подборки"
+        search.searchBar.placeholder = String(localized: "Playlist name")
         item.searchController = search
         item.preferredSearchBarPlacement = .integratedButton
         let searchItem = item.searchBarPlacementBarButtonItem
@@ -176,7 +176,7 @@ final class PlaylistNavigationController: UINavigationController {
         let isSelected = playlists.isSelected(id)
         if usesVerticalBar { return [verticalSelectItem(for: id, isSelected: isSelected)] }
         var configuration = isSelected ? UIButton.Configuration.glass() : UIButton.Configuration.prominentGlass()
-        configuration.title = isSelected ? "Выбрана" : "Выбрать"
+        configuration.title = isSelected ? String(localized: "Selected") : String(localized: "Select")
         if isSelected {
             configuration.image = UIImage(systemName: "checkmark")
             configuration.imagePadding = 6
@@ -212,7 +212,7 @@ final class PlaylistNavigationController: UINavigationController {
     }
 
     private func verticalSelectItem(for id: String, isSelected: Bool) -> UIBarButtonItem {
-        let item = UIBarButtonItem(title: isSelected ? "Выбрана" : "Выбрать",
+        let item = UIBarButtonItem(title: isSelected ? String(localized: "Selected") : String(localized: "Select"),
                                    image: UIImage(systemName: "checkmark"),
                                    primaryAction: UIAction { [weak self] _ in
                                        self?.playlists.select(id)

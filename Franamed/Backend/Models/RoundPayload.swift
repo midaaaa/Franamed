@@ -29,6 +29,6 @@ struct RoundPayload: Codable, Sendable {
 
     var progressText: String? {
         guard let position, let playlistTotal else { return nil }
-        return "\(position) из \(playlistTotal)"
+        return String(localized: "\(position) of \(playlistTotal)")
     }
 }

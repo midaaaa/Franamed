@@ -85,8 +85,8 @@ struct HallPhoneChrome: View {
                 .fill(.white.opacity(0.16))
                 .frame(width: 0.22 * w, height: 0.1 * w)
                 .offset(x: photo)
-            Text("ФОТО").foregroundStyle(yellow).offset(x: photo)
-            Text("ВИДЕО").foregroundStyle(.white.opacity(0.75)).offset(x: photo - 0.185 * w)
+            Text("PHOTO").foregroundStyle(yellow).offset(x: photo)
+            Text("VIDEO").foregroundStyle(.white.opacity(0.75)).offset(x: photo - 0.185 * w)
         }
         .font(.system(size: 0.031 * w, weight: .medium))
         .position(x: w / 2, y: Self.height - 0.148 * w)

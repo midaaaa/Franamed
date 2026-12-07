@@ -63,19 +63,21 @@ struct PlaylistShelfView: View {
                 .padding(.top, 120)
         } else if playlists.loadState == .failed {
             ContentUnavailableView {
-                Label("Подборки не загрузились", systemImage: "wifi.exclamationmark")
+                Label("Couldn't load playlists", systemImage: "wifi.exclamationmark")
             } description: {
-                Text("Проверьте интернет и попробуйте ещё раз.")
+                Text("Check your internet connection and try again.")
             } actions: {
-                Button("Повторить") { Task { await playlists.load() } }
+                Button("Retry") { Task { await playlists.load() } }
                     .buttonStyle(.glassProminent)
             }
             .padding(.top, 80)
         } else if playlists.playlists(for: mediaType).isEmpty {
             ContentUnavailableView(
-                "Подборок пока нет",
+                "No playlists yet",
                 systemImage: "film.stack",
-                description: Text("Подборки \(mediaType == .movie ? "фильмов" : "сериалов") появятся позже")
+                description: Text(mediaType == .movie
+                    ? String(localized: "Movie playlists will appear later")
+                    : String(localized: "Series playlists will appear later"))
             )
             .padding(.top, 80)
         } else if items.isEmpty {
@@ -123,11 +125,11 @@ struct PlaylistShelfView: View {
     private func actions(for playlist: PlaylistDetail) -> [PlaylistMenuAction] {
         var actions: [PlaylistMenuAction] = []
         if playlists.selectedID(for: mediaType) != playlist.id {
-            actions.append(PlaylistMenuAction(title: "Выбрать", systemImage: "checkmark.circle") {
+            actions.append(PlaylistMenuAction(title: String(localized: "Select"), systemImage: "checkmark.circle") {
                 playlists.select(playlist.id)
             })
         }
-        actions.append(PlaylistMenuAction(title: "Подробнее", systemImage: "info.circle") { onOpen(playlist.id) })
+        actions.append(PlaylistMenuAction(title: String(localized: "Details"), systemImage: "info.circle") { onOpen(playlist.id) })
         return actions
     }
 }

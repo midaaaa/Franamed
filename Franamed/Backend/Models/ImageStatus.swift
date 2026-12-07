@@ -14,9 +14,9 @@ enum ImageStatus: String, Codable, Sendable, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .pending: "На проверке"
-        case .approved: "Одобрен"
-        case .rejected: "Отклонён"
+        case .pending: String(localized: "Pending")
+        case .approved: String(localized: "Approved")
+        case .rejected: String(localized: "Rejected")
         }
     }
 }

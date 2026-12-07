@@ -47,7 +47,7 @@ struct PlaylistStubBody: View {
             Image(systemName: "plus")
                 .font(.system(size: Self.pickerPlusSize, weight: .medium))
             HStack(spacing: 6) {
-                Text("ВЫБРАТЬ")
+                Text("Select")
                     .tracking(Self.pickerTracking)
                 Image(systemName: "chevron.right")
             }
@@ -63,7 +63,7 @@ struct PlaylistStubBody: View {
 
     private var content: some View {
         HStack(spacing: 10) {
-            Text(playlist?.title ?? "Выберите подборку")
+            Text(playlist?.title ?? "Select playlist")
                 .font(.system(size: Self.nameSize, weight: playlist == nil ? .medium : .semibold))
                 .lineLimit(Self.nameLines)
                 .minimumScaleFactor(Self.nameMinimumScale)
@@ -80,7 +80,7 @@ struct PlaylistStubBody: View {
     }
 
     private var caption: String {
-        playlist?.isResumable == true ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ"
+        playlist?.isResumable == true ? String(localized: "CONTINUE") : String(localized: "PLAY")
     }
 
     private var serial: String {

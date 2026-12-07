@@ -31,7 +31,7 @@ final class ProtectedBox: UIView {
             protectedHost.isUserInteractionEnabled = false
             addSubview(protectedHost)
         } else {
-            NSLog("[Shield] не нашёл защищённый слой, содержимое осталось незащищённым")
+            NSLog("[Shield] protected layer not found, content remains unprotected")
         }
 
         openHost.isUserInteractionEnabled = false
@@ -43,7 +43,7 @@ final class ProtectedBox: UIView {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) не поддерживается") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private static func makeProtectedHost() -> UIView? {
         let field = UITextField()

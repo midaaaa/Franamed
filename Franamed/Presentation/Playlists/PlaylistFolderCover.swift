@@ -309,7 +309,9 @@ private struct PlaylistFolderSticker: View {
     @ViewBuilder
     private var label: some View {
         if content.answered == 0 || content.completion == .perfect {
-            Text(RussianPlural.titles(content.total, mediaType: content.mediaType))
+            Text(content.mediaType == .movie
+                ? String(localized: "\(content.total) movies")
+                : String(localized: "\(content.total) series"))
         } else if content.completion == .passed {
             Text("\(Text("\(content.correct)").foregroundStyle(Self.correctInk))/\(content.total)")
         } else {

@@ -18,7 +18,7 @@ struct DifficultyFilterSection: View {
         Section {
             HStack {
                 Slider(value: sliderValue, in: 1...6, step: 1) {
-                    Text("Сложность")
+                    Text("Difficulty")
                 }
                 Text(frameCount, format: .number)
                     .foregroundStyle(.secondary)
@@ -26,9 +26,9 @@ struct DifficultyFilterSection: View {
                     .frame(minWidth: 16, alignment: .trailing)
             }
         } header: {
-            Text("Сложность")
+            Text("Difficulty")
         } footer: {
-            Text("Меньше кадров — сложнее, больше — легче.")
+            Text("Fewer frames is harder, more is easier.")
         }
     }
 }

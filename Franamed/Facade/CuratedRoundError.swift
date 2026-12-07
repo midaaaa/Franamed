@@ -12,7 +12,7 @@ enum CuratedRoundError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noMatches: "Под эти фильтры в каталоге ничего нет"
+        case .noMatches: String(localized: "Nothing in the catalog matches these filters")
         }
     }
 }

@@ -17,10 +17,10 @@ enum ReportReason: String, Codable, Sendable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .poster: "Это постер"
-        case .notAFrame: "Не кадр из фильма"
-        case .badQuality: "Плохое качество"
-        case .unclear: "Непонятно, что на кадре"
+        case .poster: String(localized: "It's a poster")
+        case .notAFrame: String(localized: "Not a frame from the title")
+        case .badQuality: String(localized: "Poor quality")
+        case .unclear: String(localized: "Unclear what's in the frame")
         }
     }
 }

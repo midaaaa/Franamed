@@ -17,10 +17,10 @@ struct CaptureWarningBanner: View {
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(Self.slashRed, .white)
             VStack(spacing: 4) {
-                Text("Пожалуйста, уберите телефоны")
+                Text("Please put phones away")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white)
-                Text("Приятного просмотра")
+                Text("Enjoy the movie")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.55))
             }

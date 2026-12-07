@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ProfileSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @AppStorage(Haptics.enabledKey) private var hapticsEnabled = true
     @AppStorage(TicketEdgeStyle.storageKey) private var hasScallops = false
     @AppStorage(DebugSettings.screenProtectionKey) private var isScreenProtected = true
@@ -23,9 +24,14 @@ struct ProfileSheet: View {
     @State private var isClearingCache = false
 
     private var cacheStatus: String {
-        if isClearingCache { return "Очистка…" }
+        if isClearingCache { return String(localized: "Clearing…") }
         guard let cacheSize else { return "…" }
-        return cacheSize == 0 ? "Пусто" : cacheSize.formatted(.byteCount(style: .file))
+        return cacheSize == 0 ? String(localized: "Empty") : cacheSize.formatted(.byteCount(style: .file))
+    }
+
+    private var currentLanguageName: String {
+        let code = Locale.current.language.languageCode?.identifier ?? "en"
+        return Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code.uppercased()
     }
 
     private var isCacheClearDisabled: Bool {
@@ -36,44 +42,60 @@ struct ProfileSheet: View {
         NavigationStack {
             List {
                 if let user = session.user {
-                    Section("Аккаунт") {
-                        LabeledContent("Аккаунт", value: user.isAnonymous ? "Анонимный" : (user.displayName ?? "Apple ID"))
+                    Section("Account") {
+                        LabeledContent("Account", value: user.isAnonymous ? String(localized: "Anonymous") : (user.displayName ?? "Apple ID"))
                         if session.canModerate {
-                            LabeledContent("Роль", value: user.role.displayName)
+                            LabeledContent("Role", value: user.role.displayName)
                         }
                     }
                     if session.canModerate {
                         Section {
-                            Toggle("Не учитывать мою игру", isOn: Binding(
+                            Toggle("Exclude my play", isOn: Binding(
                                 get: { user.statsExcluded },
                                 set: { excluded in Task { await session.setStatsExcluded(excluded) } }
                             ))
                         } footer: {
-                            Text("Пока включено, твои раунды не попадают в общую статистику тайтлов и ежедневки.")
+                            Text("While enabled, your rounds don't count toward global title and daily stats.")
                         }
                     }
                 }
 
                 if session.isAdmin {
-                    Section("Для команды") {
-                        Button("Курация") {
+                    Section("Team") {
+                        Button("Curation") {
                             isCurating = true
                         }
                     }
                 }
 
-                Section("Настройки") {
-                    Toggle("Вибрация", isOn: $hapticsEnabled)
+                Section("Settings") {
+                    Toggle("Haptics", isOn: $hapticsEnabled)
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        }
+                    } label: {
+                        HStack {
+                            Text("Language")
+                                .foregroundStyle(Color.primary)
+                            Spacer()
+                            Text(currentLanguageName)
+                                .foregroundStyle(Color(.secondaryLabel))
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color(.tertiaryLabel))
+                        }
+                    }
                 }
 
                 #if DEBUG
                 Section {
-                    Toggle("Прятать кадр от съёмки", isOn: $isScreenProtected)
-                    Toggle("Обрезать корешок формой", isOn: Binding(
+                    Toggle("Hide frame from capture", isOn: $isScreenProtected)
+                    Toggle("Clip stub with form", isOn: Binding(
                         get: { stubPlacement == .clippedByForm },
                         set: { stubPlacement = $0 ? .clippedByForm : .behindForm }
                     ))
-                    Toggle("Вырезы по краю билета", isOn: $hasScallops)
+                    Toggle("Scalloped ticket edges", isOn: $hasScallops)
                 }
                 #endif
 
@@ -81,31 +103,31 @@ struct ProfileSheet: View {
                     Button {
                         Task { await clearCache() }
                     } label: {
-                        LabeledContent("Очистить кэш", value: cacheStatus)
+                        LabeledContent("Clear cache", value: cacheStatus)
                     }
                     .disabled(isCacheClearDisabled)
                 } footer: {
-                    Text("Постеры, кадры и сведения о фильмах скачаются заново по мере показа. Подборки и игровой прогресс сохранятся.")
+                    Text("Posters, frames, and movie info will re-download as needed. Playlists and game progress are kept.")
                 }
 
                 Section {
-                    Button("Сбросить сыгранное", role: .destructive) {
+                    Button("Reset played", role: .destructive) {
                         isConfirmingReset = true
                     }
                     .confirmationDialog(
-                        "Сбросить сыгранное в курируемом рандоме?",
+                        "Reset played titles in curated random?",
                         isPresented: $isConfirmingReset,
                         titleVisibility: .visible
                     ) {
-                        Button("Сбросить", role: .destructive) {
+                        Button("Reset", role: .destructive) {
                             Task { try? await mediaFacade.resetPlayedTitles() }
                         }
                     } message: {
-                        Text("Все тайтлы снова станут новыми. Это нельзя отменить.")
+                        Text("All titles will become new again. This cannot be undone.")
                     }
                 }
             }
-            .navigationTitle("Профиль")
+            .navigationTitle("Profile")
             .fullScreenCover(isPresented: $isCurating) {
                 CuratingHostingView { isCurating = false }
             }

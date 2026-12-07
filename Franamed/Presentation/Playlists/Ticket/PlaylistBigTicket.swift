@@ -103,7 +103,7 @@ struct PlaylistBigTicket: View {
             VStack(alignment: .leading, spacing: TicketStyle.stubSpacing) {
                 PlaylistTicketNumber(number: number, display: display)
                 Spacer(minLength: 0)
-                Text(display == .next ? "СЛЕДУЮЩИЙ" : "ВПЕРЕДИ")
+                Text(display == .next ? String(localized: "NEXT") : String(localized: "UPCOMING"))
                     .font(.system(size: Self.labelSize * zoom, weight: .heavy))
                     .tracking(Self.labelTracking * zoom)
                     .foregroundStyle(ink.placeholder)

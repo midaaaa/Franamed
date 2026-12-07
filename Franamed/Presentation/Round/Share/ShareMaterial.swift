@@ -47,23 +47,18 @@ struct ShareFrames {
 extension ShareMaterial {
     var challengeTitle: String {
         switch solvedAtFrame {
-        case nil: "Угадаешь?"
-        case 1: "Угадаешь с первого кадра?"
-        default: "Угадаешь быстрее?"
+        case nil: String(localized: "Can you guess?")
+        case 1: String(localized: "Can you guess in 1 frame?")
+        default: String(localized: "Can you guess faster?")
         }
     }
 
     var challengeLine: String {
         switch solvedAtFrame {
-        case nil: "Мне не хватило \(Self.frames(content.progress.frameCount))"
-        case 1: "Мне хватило одного"
-        case let frame?: "Мне хватило \(Self.frames(frame))"
+        case nil: String(localized: "I missed in \(content.progress.frameCount) frames")
+        case 1: String(localized: "1 frame was enough")
+        case let frame?: String(localized: "\(frame) frames were enough")
         }
-    }
-
-    private static func frames(_ count: Int) -> String {
-        let singular = count % 10 == 1 && count % 100 != 11
-        return "\(count) \(singular ? "кадра" : "кадров")"
     }
 }
 

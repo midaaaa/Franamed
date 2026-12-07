@@ -8,9 +8,9 @@
 import SwiftUI
 
 struct OptionalThresholdFilterSection: View {
-    let title: String
-    let toggleTitle: String
-    let footer: String
+    let title: LocalizedStringKey
+    let toggleTitle: LocalizedStringKey
+    let footer: LocalizedStringKey
     let range: ClosedRange<Double>
     let step: Double
     let defaultValue: Double
@@ -59,9 +59,9 @@ private struct OptionalThresholdFilterSectionPreview: View {
     var body: some View {
         Form {
             OptionalThresholdFilterSection(
-                title: "Рейтинг",
-                toggleTitle: "Не ниже",
-                footer: "Средняя оценка зрителей на TMDB.",
+                title: "Rating",
+                toggleTitle: "Not lower",
+                footer: "Average rating from TMDB.",
                 range: 0...10,
                 step: 0.5,
                 defaultValue: 6,

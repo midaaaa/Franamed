@@ -42,7 +42,7 @@ struct SharePanel: View {
                 .padding(.bottom, 16)
 
             Toggle(isOn: hidesTitle) {
-                Text("Ответ")
+                Text("Answer")
                     .strikethrough(mode.hidesAnswer)
                     .foregroundStyle(mode.hidesAnswer ? .black : .white)
             }
@@ -65,7 +65,7 @@ struct SharePanel: View {
         Button {
             onShare(shareFrame)
         } label: {
-            Text("Поделиться")
+            Text("Share")
                 .font(.headline)
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity)

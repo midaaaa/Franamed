@@ -23,9 +23,9 @@ struct GenresFilterSection: View {
                 summary.foregroundStyle(.secondary)
             }
         } header: {
-            Text("Жанры")
+            Text("Genres")
         } footer: {
-            Text("Достаточно совпадения хотя бы с одним жанром.")
+            Text("Match any selected genre")
         }
     }
 
@@ -33,7 +33,7 @@ struct GenresFilterSection: View {
     private var summary: some View {
         let names = selectedNames
         if names.isEmpty {
-            Text("Все жанры")
+            Text("All genres")
         } else {
             ViewThatFits(in: .horizontal) {
                 ForEach(Array(stride(from: names.count, through: 1, by: -1)), id: \.self) { shownCount in

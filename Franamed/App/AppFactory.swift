@@ -11,7 +11,7 @@ enum AppFactory {
     static func makeTMDBClient() -> TMDBClientProtocol {
         guard let apiKey = Bundle.main.object(forInfoDictionaryKey: "TMDBAPIKey") as? String,
               !apiKey.isEmpty else {
-            fatalError("TMDBAPIKey не найден в Info.plist — проверь Config/Secrets.xcconfig")
+            fatalError("TMDBAPIKey not found in Info.plist — check Config/Secrets.xcconfig")
         }
         return TMDBClient(apiKey: apiKey)
     }

@@ -46,7 +46,7 @@ struct ResultStubContent: Hashable {
     // MARK: Credits
 
     private static func creditsLabel(_ mediaType: MediaType) -> String {
-        mediaType == .movie ? "реж." : "авт."
+        mediaType == .movie ? String(localized: "dir.") : String(localized: "cr.")
     }
 
     private static func credits(mediaType: MediaType, authors: [String]) -> [String] {
@@ -66,12 +66,12 @@ struct ResultStubContent: Hashable {
 
         switch mediaType {
         case .movie:
-            if let runtime = details?.runtimeMinutes, runtime > 0 { parts.append("\(runtime) мин") }
+            if let runtime = details?.runtimeMinutes, runtime > 0 { parts.append(String(localized: "\(runtime) min")) }
         case .tv:
             if details?.isMiniseries == true {
-                parts.append("мини-сериал")
+                parts.append(String(localized: "miniseries"))
             } else if let seasons = details?.seasonCount, seasons > 0 {
-                parts.append(seasonsText(seasons))
+                parts.append(String(localized: "\(seasons) seasons"))
             }
         }
 
@@ -86,19 +86,9 @@ struct ResultStubContent: Hashable {
 
         guard mediaType == .tv else { return "\(first)" }
 
-        if details?.isInProduction == true { return "с \(first)" }
+        if details?.isInProduction == true { return String(localized: "since \(first)") }
         guard let last = details?.lastYear, last != first else { return "\(first)" }
         return "\(first)–\(last)"
-    }
-
-    private static func seasonsText(_ count: Int) -> String {
-        let tail = count % 10, hundred = count % 100
-        if hundred >= 11 && hundred <= 14 { return "\(count) сезонов" }
-        switch tail {
-        case 1: return "\(count) сезон"
-        case 2...4: return "\(count) сезона"
-        default: return "\(count) сезонов"
-        }
     }
 }
 
@@ -106,7 +96,7 @@ extension ResultStubContent {
     func concealed() -> ResultStubContent {
         var copy = self
         let hidden = "???"
-        let length = mediaType == .movie ? "мин" : "сезонов"
+        let length = mediaType == .movie ? String(localized: "min") : String(localized: "seasons")
         copy.title = hidden
         copy.credits = ["\(Self.creditsLabel(mediaType))\u{00A0}\(hidden)"]
         copy.meta = [hidden, "\(hidden) \(length)"].joined(separator: Self.metaSeparator)
@@ -124,16 +114,16 @@ extension ResultStubContent {
     func menuItems(onWebSearch: @escaping (String) -> Void, onCopy: (() -> Void)? = nil,
                    onShare: (() -> Void)? = nil) -> [FlipMenuItem] {
         var items = [
-            FlipMenuItem(title: "Скопировать", systemImage: "doc.on.doc", doneTitle: "Скопировано") {
+            FlipMenuItem(title: String(localized: "Copy"), systemImage: "doc.on.doc", doneTitle: String(localized: "Copied")) {
                 UIPasteboard.general.string = title
                 onCopy?()
             },
-            FlipMenuItem(title: "Поиск", systemImage: "magnifyingglass") {
+            FlipMenuItem(title: String(localized: "Search"), systemImage: "magnifyingglass") {
                 onWebSearch(searchQuery)
             }
         ]
         if let onShare {
-            items.append(FlipMenuItem(title: "Поделиться", systemImage: "square.and.arrow.up", action: onShare))
+            items.append(FlipMenuItem(title: String(localized: "Share"), systemImage: "square.and.arrow.up", action: onShare))
         }
         return items
     }

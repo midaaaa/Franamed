@@ -18,7 +18,7 @@ struct AnswerBarActionShape: View, Animatable {
     let width: CGFloat
     var isBlocked: Bool
     let isTransitioning: Bool
-    var next = AnswerBarNext(title: "Дальше")
+    var next = AnswerBarNext(title: String(localized: "Next"))
     let onSubmit: () -> Void
     let onNewGame: () -> Void
 

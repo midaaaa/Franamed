@@ -114,7 +114,7 @@ struct HallPhoneStatsPage: View {
         case .onlyPlayer:
             SmallTailText(main: "1", tail: "", size: size)
         case _ where !stats.showsPercent:
-            SmallTailText(main: "\(stats.heroCount)", tail: " из \(stats.stats.players)", size: size)
+            SmallTailText(main: "\(stats.heroCount)", tail: String(localized: " of \(stats.stats.players)"), size: size)
         default:
             PercentText(share: stats.heroShare, size: size)
         }
@@ -250,7 +250,7 @@ private struct FrameHistogram: View {
             .frame(maxWidth: .infinity)
             .overlay(alignment: .top) {
                 if column.isMine {
-                    Text("вы")
+                    Text("you")
                         .font(StatsType.mark)
                         .foregroundStyle(accent)
                         .fixedSize()

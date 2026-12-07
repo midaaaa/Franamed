@@ -79,12 +79,12 @@ struct PhoneStats: Equatable {
 
     var caption: String {
         switch framing {
-        case .onlyPlayer: "ИГРОКОВ"
-        case .firstFrame: "С 1-ГО КАДРА"
-        case .sameFrame: "С \(solvedAtFrame ?? 1)-ГО КАДРА"
-        case .top: "ВЫ В ТОП"
-        case .better: "ВЫ ЛУЧШЕ"
-        case .lost: "НЕ УГАДАЛИ"
+        case .onlyPlayer: String(localized: "PLAYERS")
+        case .firstFrame: String(localized: "ON 1ST FRAME")
+        case .sameFrame: String(localized: "ON FRAME \(solvedAtFrame ?? 1)")
+        case .top: String(localized: "TOP")
+        case .better: String(localized: "BETTER THAN")
+        case .lost: String(localized: "MISSED")
         }
     }
 
@@ -92,14 +92,16 @@ struct PhoneStats: Equatable {
         let players = stats.players.formatted()
         switch framing {
         case .onlyPlayer:
-            return "пока только вы"
+            return String(localized: "only you so far")
         case .firstFrame, .sameFrame, .lost:
-            if heroCount == 1 { return showsPercent ? "из \(players) — только вы" : "только вы" }
-            return showsPercent ? "из \(players), как и вы" : "игроков, как и вы"
+            if heroCount == 1 {
+                return showsPercent ? String(localized: "of \(players) — only you") : String(localized: "only you")
+            }
+            return showsPercent ? String(localized: "of \(players), like you") : String(localized: "players, like you")
         case .top:
-            return "из \(players) игроков"
+            return String(localized: "of \(players) players")
         case .better:
-            return showsPercent ? "игроков из \(players)" : "игроков"
+            return showsPercent ? String(localized: "players of \(players)") : String(localized: "players")
         }
     }
 

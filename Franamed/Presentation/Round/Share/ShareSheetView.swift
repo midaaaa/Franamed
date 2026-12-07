@@ -31,7 +31,7 @@ struct ShareSheetView: View {
             .toolbar {
                 if model.usesBar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Поделиться", systemImage: "square.and.arrow.up") { model.send(from: .zero) }
+                        Button("Share", systemImage: "square.and.arrow.up") { model.send(from: .zero) }
                             .disabled(model.isFlying)
                     }
                 }

@@ -34,9 +34,9 @@ enum PlaylistSort: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .started: "Сначала начатые"
-        case .newest: "Сначала новые"
-        case .title: "По названию"
+        case .started: String(localized: "Started first")
+        case .newest: String(localized: "Newest first")
+        case .title: String(localized: "By title")
         }
     }
 }

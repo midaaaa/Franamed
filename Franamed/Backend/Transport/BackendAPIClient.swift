@@ -155,7 +155,7 @@ final class BackendAPIClient: Sendable {
         return .api(
             status: status,
             code: body?.error ?? "http_\(status)",
-            message: body?.message ?? "Запрос завершился с кодом \(status)"
+            message: body?.message ?? String(localized: "Request failed with status \(status)")
         )
     }
 }

@@ -8,33 +8,26 @@
 import SwiftUI
 
 struct LanguageFilterSection: View {
-    private static let defaultLanguages: [Language] = [
-        Language(code: "en", name: "Английский"), Language(code: "ru", name: "Русский"),
-        Language(code: "ja", name: "Японский"), Language(code: "fr", name: "Французский"),
-        Language(code: "es", name: "Испанский")
+    private static let defaultCodes = ["en", "ru", "ja", "fr", "es"]
+    private static let moreCodes = [
+        "ko", "de", "it", "zh", "hi", "pt", "tr", "th", "sv", "da",
+        "ar", "id", "vi", "pl", "nl", "fi", "no", "cs", "el", "he",
+        "uk", "ro", "hu", "fa", "bn"
     ]
 
-    private static let moreLanguages: [Language] = [
-        Language(code: "ko", name: "Корейский"), Language(code: "de", name: "Немецкий"),
-        Language(code: "it", name: "Итальянский"), Language(code: "zh", name: "Китайский"),
-        Language(code: "hi", name: "Хинди"), Language(code: "pt", name: "Португальский"),
-        Language(code: "tr", name: "Турецкий"), Language(code: "th", name: "Тайский"),
-        Language(code: "sv", name: "Шведский"), Language(code: "da", name: "Датский"),
-        Language(code: "ar", name: "Арабский"), Language(code: "id", name: "Индонезийский"),
-        Language(code: "vi", name: "Вьетнамский"), Language(code: "pl", name: "Польский"),
-        Language(code: "nl", name: "Нидерландский"), Language(code: "fi", name: "Финский"),
-        Language(code: "no", name: "Норвежский"), Language(code: "cs", name: "Чешский"),
-        Language(code: "el", name: "Греческий"), Language(code: "he", name: "Иврит"),
-        Language(code: "uk", name: "Украинский"), Language(code: "ro", name: "Румынский"),
-        Language(code: "hu", name: "Венгерский"), Language(code: "fa", name: "Персидский"),
-        Language(code: "bn", name: "Бенгальский")
-    ]
+    private static func languages(for codes: [String]) -> [Language] {
+        codes.map { code in
+            let name = Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code.uppercased()
+            return Language(code: code, name: name)
+        }
+    }
 
     @Binding var selectedCodes: [String]?
     @State private var showsAllLanguages = false
 
     private var orderedLanguages: [Language] {
-        var result = showsAllLanguages ? Self.defaultLanguages + Self.moreLanguages : Self.defaultLanguages
+        let codes = showsAllLanguages ? Self.defaultCodes + Self.moreCodes : Self.defaultCodes
+        var result = Self.languages(for: codes)
 
         if let systemCode = Locale.current.language.languageCode?.identifier,
            let index = result.firstIndex(where: { $0.code == systemCode }) {
@@ -56,13 +49,13 @@ struct LanguageFilterSection: View {
                 languageRow(language)
             }
 
-            Button(showsAllLanguages ? "Скрыть" : "Показать все") {
+            Button(showsAllLanguages ? LocalizedStringKey("Hide") : LocalizedStringKey("Show all")) {
                 showsAllLanguages.toggle()
             }
         } header: {
             header
         } footer: {
-            Text("Достаточно совпадения хотя бы с одним языком.")
+            Text("Match any selected language.")
         }
     }
 
@@ -71,7 +64,7 @@ struct LanguageFilterSection: View {
             selectedCodes = nil
         } label: {
             HStack {
-                Text("Любой")
+                Text("Any")
                 Spacer()
                 if selectedCodes == nil {
                     Image(systemName: "checkmark")
@@ -98,10 +91,10 @@ struct LanguageFilterSection: View {
 
     private var header: some View {
         HStack {
-            Text("Язык оригинала")
+            Text("Original language")
             Spacer()
             if selectedCodes?.isEmpty == false {
-                Button("Очистить") {
+                Button("Clear") {
                     selectedCodes = nil
                 }
                 .font(.caption)

@@ -90,7 +90,7 @@ struct PlaylistDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     let added = playlists.addedCount(playlist.id)
                     if added > 0 {
-                        Text("ДОПОЛНЕНА · +\(added) \(RussianPlural.form(added, one: "НОВЫЙ", few: "НОВЫХ", many: "НОВЫХ"))")
+                        Text("UPDATED · +\(added) NEW")
                             .font(PlaylistStyle.kicker)
                             .tracking(1.5)
                             .foregroundStyle(Accent.reward)

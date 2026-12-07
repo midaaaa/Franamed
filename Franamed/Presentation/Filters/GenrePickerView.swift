@@ -32,11 +32,11 @@ struct GenrePickerView: View {
             .foregroundStyle(.primary)
         }
         .searchable(text: $searchText)
-        .navigationTitle("Жанры")
+        .navigationTitle("Genres")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Очистить", systemImage: "arrow.counterclockwise") {
+                Button("Clear", systemImage: "arrow.counterclockwise") {
                     viewModel.filters.genres = nil
                 }
                 .disabled(viewModel.filters.genres == nil)

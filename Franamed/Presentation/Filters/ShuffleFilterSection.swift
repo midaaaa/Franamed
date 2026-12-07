@@ -21,7 +21,7 @@ struct ShuffleFilterSection: View {
         Section {
             Toggle(isOn: isSmart.animation(.snappy)) {
                 Label {
-                    Text("Умное перемешивание")
+                    Text("Smart shuffle")
                 } icon: {
                     ShuffleIcon(mode: shuffle)
                         .symbolEffect(.bounce, value: shuffle)
