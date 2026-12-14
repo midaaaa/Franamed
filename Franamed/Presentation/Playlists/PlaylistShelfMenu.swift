@@ -37,7 +37,7 @@ struct PlaylistShelfMenu: UIViewRepresentable {
         var onTap: (() -> Void)?
         var onLift: ((Bool) -> Void)?
 
-        private static weak var menuOwner: Control?
+        private static weak var activeOwner: Control?
 
         private var previewHost: UIHostingController<AnyView>?
         private var isLifted = false
@@ -48,6 +48,7 @@ struct PlaylistShelfMenu: UIViewRepresentable {
 
         override init(frame: CGRect) {
             super.init(frame: frame)
+            isExclusiveTouch = true
             isContextMenuInteractionEnabled = true
             addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
             addGestureRecognizer(PressRecognizer { [weak self] in self?.isPressing = $0 })
@@ -59,7 +60,16 @@ struct PlaylistShelfMenu: UIViewRepresentable {
         }
 
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-            point.y >= PlaylistFolderCover.restTop(width: bounds.width) && super.point(inside: point, with: event)
+            if let owner = Self.activeOwner, owner !== self { return false }
+            return point.y >= PlaylistFolderCover.restTop(width: bounds.width) && super.point(inside: point, with: event)
+        }
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            guard newWindow == nil else { return }
+            isMenuShown = false
+            isPressing = false
+            if Self.activeOwner === self { Self.activeOwner = nil }
         }
 
         override var isHighlighted: Bool {
@@ -67,7 +77,13 @@ struct PlaylistShelfMenu: UIViewRepresentable {
         }
 
         private func updateLift() {
-            let isBlocked = Self.menuOwner.map { $0 !== self } ?? false
+            let isActive = isMenuShown || isPressing || isHighlighted
+            if isActive {
+                if Self.activeOwner == nil { Self.activeOwner = self }
+            } else if Self.activeOwner === self {
+                Self.activeOwner = nil
+            }
+            let isBlocked = Self.activeOwner.map { $0 !== self } ?? false
             let isUp = isMenuShown || (!isBlocked && (isPressing || isHighlighted))
             guard isLifted != isUp else { return }
             isLifted = isUp
@@ -78,8 +94,9 @@ struct PlaylistShelfMenu: UIViewRepresentable {
 
         override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
                                              configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+            guard Self.activeOwner == nil || Self.activeOwner === self else { return nil }
             isMenuShown = true
-            Self.menuOwner = self
+            Self.activeOwner = self
             updateLift()
             let actions = actions
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
@@ -116,7 +133,7 @@ struct PlaylistShelfMenu: UIViewRepresentable {
                                              animator: (any UIContextMenuInteractionAnimating)?) {
             super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
             isMenuShown = false
-            if Self.menuOwner === self { Self.menuOwner = nil }
+            if Self.activeOwner === self { Self.activeOwner = nil }
             updateLift()
             animator?.addCompletion { [weak self] in self?.previewHost = nil }
         }
