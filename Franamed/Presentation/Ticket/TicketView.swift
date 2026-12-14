@@ -168,7 +168,7 @@ struct TicketView: View {
     }
 
     private func cardView(width: CGFloat, posterHeight: CGFloat, tearOverscan: CGFloat) -> some View {
-        let isInteractive = !isTransitioning && !isCardLocked && !isStubAway
+        let isInteractive = !isTransitioning && !isCardLocked && !isStubAway && !isTicketCovered
         let card = currentCard
 
         return TicketFaceView(
@@ -177,7 +177,7 @@ struct TicketView: View {
             genreNames: viewModel.genreNames(for: viewModel.mediaType),
             width: width,
             posterHeight: posterHeight,
-            isStubGrabEnabled: !isDraggingCard,
+            isStubGrabEnabled: !isDraggingCard && !isTicketCovered,
             isRasterized: isRasterized,
             hidesStub: hidesStub,
             edgeStyle: edgeStyle,

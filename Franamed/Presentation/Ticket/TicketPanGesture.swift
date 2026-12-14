@@ -24,6 +24,10 @@ struct TicketPanGesture: UIGestureRecognizerRepresentable {
         UIPanGestureRecognizer()
     }
 
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        recognizer.isEnabled = isEnabled
+    }
+
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         let translation = CGSize(context.converter.localTranslation ?? .zero)
         let coordinator = context.coordinator
@@ -35,10 +39,14 @@ struct TicketPanGesture: UIGestureRecognizerRepresentable {
             if coordinator.isTracking { onChange(translation) }
         case .changed:
             if coordinator.isTracking { onChange(translation) }
-        case .ended, .cancelled, .failed:
+        case .ended:
             guard coordinator.isTracking else { return }
             coordinator.isTracking = false
             onEnd(translation, CGSize(context.converter.localVelocity ?? .zero))
+        case .cancelled, .failed:
+            guard coordinator.isTracking else { return }
+            coordinator.isTracking = false
+            onEnd(.zero, .zero)
         default:
             break
         }

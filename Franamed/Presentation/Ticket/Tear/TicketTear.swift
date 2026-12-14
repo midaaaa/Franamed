@@ -130,7 +130,10 @@ struct TicketTear<Content: View>: View {
                 }
             }
             .onChange(of: isGrabEnabled) { _, enabled in
-                if !enabled { engine.cancelTear() }
+                guard !enabled else { return }
+                releaseTear()
+                if isGrabbing { refused = true }
+                engine.cancelTear()
             }
             .onChange(of: isGrabbing) { _, grabbing in
                 if !grabbing { releaseTear() }
@@ -247,6 +250,7 @@ struct TicketTear<Content: View>: View {
         DragGesture(minimumDistance: 0)
             .updating($isGrabbing) { _, state, _ in state = true }
             .onChanged { value in
+                guard isGrabEnabled else { return }
                 if !accepted {
                     guard !refused else { return }
                     guard engine.begin(at: ticketSpace(value.startLocation)) else {
