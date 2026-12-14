@@ -130,15 +130,27 @@ struct TicketFaceView: View, Equatable {
             ModePosterView(mode: card.mode)
         } else if card.mode == .collection, card.playlist == nil {
             PlaylistEmptyPoster(posters: card.emptyPosters, mediaType: card.mediaType)
-        } else if let posterImage, let posterURL, posterImageURL == posterURL {
-            PlaylistPosterFoil(image: posterImage, url: posterURL)
-        } else if let posterImage {
-            Image(uiImage: posterImage)
+        } else if let posterURL, let image = cachedPosterImage(matching: posterURL) {
+            PlaylistPosterFoil(image: image, url: posterURL)
+        } else if let image = posterImage ?? fallbackCachedPoster {
+            Image(uiImage: image)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
         } else {
             placeholder
         }
+    }
+
+    private func cachedPosterImage(matching url: URL) -> UIImage? {
+        if let posterImage, posterImageURL == url { return posterImage }
+        if let source = posterSource, let cached = ImageCache.shared.cachedImage(for: source.url) {
+            return cached
+        }
+        return ImageCache.shared.cachedImage(for: url)
+    }
+
+    private var fallbackCachedPoster: UIImage? {
+        posterURL.flatMap(TMDBImageSize.small(of:)).flatMap(ImageCache.shared.cachedImage(for:))
     }
 
     private func loadPoster() async {
@@ -148,15 +160,15 @@ struct TicketFaceView: View, Equatable {
             posterImageURL = nil
             return
         }
-        let cached = ImageCache.shared.image(for: source.url)
+        let cached = ImageCache.shared.cachedImage(for: source.url)
         if let cached, cached.size.width * cached.scale >= source.pixelWidth {
             posterImage = cached
             posterImageURL = url
             return
         }
         posterImage = cached
-            ?? url.flatMap(ImageCache.shared.image(for:))
-            ?? url.flatMap(TMDBImageSize.small(of:)).flatMap(ImageCache.shared.image(for:))
+            ?? url.flatMap(ImageCache.shared.cachedImage(for:))
+            ?? url.flatMap(TMDBImageSize.small(of:)).flatMap(ImageCache.shared.cachedImage(for:))
         posterImageURL = posterImage == nil ? nil : url
         let fitting = source.pixelWidth > 0 ? source.pixelWidth : nil
         guard let image = await FrameDownloads.shared.poster(for: source.url, fittingPixelWidth: fitting) else { return }

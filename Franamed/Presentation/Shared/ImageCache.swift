@@ -18,6 +18,14 @@ final class ImageCache: @unchecked Sendable {
         cache.object(forKey: url as NSURL)
     }
 
+    nonisolated func cachedImage(for url: URL) -> UIImage? {
+        if let cached = image(for: url) { return cached }
+        guard let data = PosterDiskCache.shared.cachedData(for: url),
+              let image = UIImage(data: data) else { return nil }
+        cache.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
     nonisolated func store(_ image: UIImage, for url: URL) {
         cache.setObject(image, forKey: url as NSURL)
         didStore.send(url)

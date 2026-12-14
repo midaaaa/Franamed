@@ -17,7 +17,7 @@ actor PosterDiskCache {
         self.root = root
     }
 
-    func data(for url: URL, at now: Date = .now) -> Data? {
+    nonisolated func cachedData(for url: URL, at now: Date = .now) -> Data? {
         let file = fileURL(for: url)
         guard let fetchedAt = modificationDate(of: file) else { return nil }
         guard !CacheLifetime.isExpired(fetchedAt, at: now) else {
@@ -25,6 +25,10 @@ actor PosterDiskCache {
             return nil
         }
         return try? Data(contentsOf: file)
+    }
+
+    func data(for url: URL, at now: Date = .now) -> Data? {
+        cachedData(for: url, at: now)
     }
 
     func store(_ data: Data, for url: URL, fetchedAt: Date = .now) {
@@ -55,7 +59,7 @@ actor PosterDiskCache {
         }
     }
 
-    private func fileURL(for url: URL) -> URL {
+    nonisolated private func fileURL(for url: URL) -> URL {
         let digest = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
         return root.appendingPathComponent(digest).appendingPathExtension("image")
     }
@@ -64,7 +68,7 @@ actor PosterDiskCache {
         (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
     }
 
-    private func modificationDate(of url: URL) -> Date? {
+    nonisolated private func modificationDate(of url: URL) -> Date? {
         try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 }

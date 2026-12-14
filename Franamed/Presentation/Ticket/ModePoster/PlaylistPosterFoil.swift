@@ -51,7 +51,7 @@ struct PlaylistPosterFoil: View {
 
     private var mask: PosterMask? {
         if let loaded, loaded.key == key { return loaded.mask }
-        return PosterMaskStore.shared.memoryMask(for: url)
+        return PosterMaskStore.shared.cachedMask(for: url)
     }
 
     nonisolated static func prepare(url: URL, image: UIImage) async {

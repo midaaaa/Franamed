@@ -8,7 +8,7 @@
 import Combine
 import UIKit
 
-struct PlaylistTicket: Hashable {
+struct PlaylistTicket: Hashable, Codable {
     let id: String
     let title: String
     let coverURL: URL?
@@ -59,6 +59,7 @@ final class PlaylistsViewModel: ObservableObject {
     @Published private(set) var emptyPosters: [MediaType: [URL]] = [:]
 
     private var openedIDs: Set<String> = []
+    private var cachedTickets: [MediaType: PlaylistTicket] = [:]
     private var uid: String?
     private var hasRefreshedEmptyPosters = false
     private let store: PlaylistsStore
@@ -82,6 +83,10 @@ final class PlaylistsViewModel: ObservableObject {
         for mediaType in MediaType.allCases {
             let stored = defaults.stringArray(forKey: Self.emptyPostersKey(mediaType)) ?? []
             emptyPosters[mediaType] = stored.compactMap(URL.init(string:))
+            if let data = defaults.data(forKey: Self.ticketKey(mediaType)),
+               let ticket = try? JSONDecoder().decode(PlaylistTicket.self, from: data) {
+                cachedTickets[mediaType] = ticket
+            }
         }
     }
 
@@ -136,7 +141,8 @@ final class PlaylistsViewModel: ObservableObject {
     }
 
     func ticket(for mediaType: MediaType) -> PlaylistTicket? {
-        selectedIDs[mediaType].flatMap(ticket(id:))
+        if let live = selectedIDs[mediaType].flatMap(ticket(id:)) { return live }
+        return loadState == .loaded ? nil : cachedTickets[mediaType]
     }
 
     func ticket(id: String) -> PlaylistTicket? {
@@ -171,17 +177,20 @@ final class PlaylistsViewModel: ObservableObject {
         guard let playlist = playlist(id: id) else { return }
         selectedIDs[playlist.mediaType] = id
         defaults.set(id, forKey: Self.selectionKey(playlist.mediaType))
+        saveCachedTickets()
         prefetchCover(playlist.largeCoverURL)
     }
 
     func setResume(_ resume: PlaylistRoundResume?, for id: String) {
         resumes[id] = playlist(id: id)?.completion == .perfect ? nil : resume
         resumeStore.save(resumes)
+        saveCachedTickets()
     }
 
     func revealStamp(_ id: String) {
         guard let playlist = playlist(id: id) else { return }
         stamps[id] = playlist.completion == .perfect
+        saveCachedTickets()
     }
 
     func noteOpened(_ id: String) {
@@ -289,6 +298,21 @@ final class PlaylistsViewModel: ObservableObject {
         if stamps != nextStamps { stamps = nextStamps }
         let nextNewKeys = Self.newKeys(in: next, seen: seen)
         if newKeys != nextNewKeys { newKeys = nextNewKeys }
+        saveCachedTickets()
+    }
+
+    private func saveCachedTickets() {
+        let encoder = JSONEncoder()
+        for mediaType in MediaType.allCases {
+            let live = selectedIDs[mediaType].flatMap(ticket(id:))
+            cachedTickets[mediaType] = live
+            let key = Self.ticketKey(mediaType)
+            if let live, let data = try? encoder.encode(live) {
+                defaults.set(data, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
     }
 
     // MARK: Helpers
@@ -303,6 +327,10 @@ final class PlaylistsViewModel: ObservableObject {
 
     private static func emptyPostersKey(_ mediaType: MediaType) -> String {
         "playlists.emptyPosters.\(mediaType.rawValue)"
+    }
+
+    private static func ticketKey(_ mediaType: MediaType) -> String {
+        "playlists.ticket.\(mediaType.rawValue)"
     }
 
     private static func newKeys(in playlists: [PlaylistDetail], seen: [String: Double]) -> [String: Set<String>] {
