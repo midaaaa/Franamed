@@ -38,7 +38,10 @@ struct PosterBevel<S: Shape>: View {
         }
         .frame(width: size.width, height: size.height)
         .task(id: key) {
-            guard PosterBevelMaps.cached(key) == nil else { return }
+            if let cached = PosterBevelMaps.cached(key) {
+                baked = Baked(key: key, map: cached)
+                return
+            }
             let path = PosterBevelMaps.Outline(path: shape.path(in: CGRect(origin: .zero, size: size)).cgPath)
             guard let map = await PosterBevelMaps.map(for: key, outline: path) else { return }
             baked = Baked(key: key, map: map)
@@ -74,7 +77,10 @@ enum PosterBevelMaps {
     private nonisolated static let inFlight = OSAllocatedUnfairLock(initialState: [Key: Task<CGImage?, Never>]())
 
     nonisolated static func cached(_ key: Key) -> CGImage? {
-        maps.object(forKey: key.name)
+        if let map = maps.object(forKey: key.name) { return map }
+        guard let map = load(key) else { return nil }
+        maps.setObject(map, forKey: key.name)
+        return map
     }
 
     nonisolated static func map(for key: Key, outline: Outline) async -> CGImage? {
