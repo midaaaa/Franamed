@@ -88,8 +88,8 @@ struct RoundFiltersView: View {
 
                 LanguageFilterSection(selectedCodes: $viewModel.filters.originalLanguages)
             }
-            .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .interactiveDismissDisabled(viewModel.hasChanges)
             .toolbar { toolbarContent }
             .safeAreaInset(edge: .bottom) { applyButton }

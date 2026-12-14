@@ -179,6 +179,7 @@ final class PlaylistNavigationController: UINavigationController {
         configuration.title = isSelected ? String(localized: "Selected") : String(localized: "Select")
         if isSelected {
             configuration.image = UIImage(systemName: "checkmark")
+            configuration.imagePlacement = .trailing
             configuration.imagePadding = 6
             configuration.baseForegroundColor = .secondaryLabel
         } else {
