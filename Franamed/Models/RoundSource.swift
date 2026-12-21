@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum RoundSource {
+enum RoundSource: String, Codable {
     case tmdb
     case curated
 }

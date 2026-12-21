@@ -20,6 +20,7 @@ final class TicketViewModel: ObservableObject {
 
     private static let mediaTypeKey = "ticket.mediaType"
     private static let modeKey = "ticket.mode"
+    private static let setupBySourceKey = "ticket.setupBySource"
 
     init(mediaFacade: MediaFacadeProtocol, defaults: UserDefaults = .standard) {
         self.mediaFacade = mediaFacade
@@ -32,6 +33,10 @@ final class TicketViewModel: ObservableObject {
         if let rawValue = defaults.string(forKey: Self.mediaTypeKey),
            let storedMediaType = MediaType(rawValue: rawValue) {
             mediaType = storedMediaType
+        }
+        if let data = defaults.data(forKey: Self.setupBySourceKey),
+           let storedSetup = try? JSONDecoder().decode([RoundSource: [MediaType: RoundSetup]].self, from: data) {
+            setupBySource = storedSetup
         }
     }
 
@@ -76,5 +81,8 @@ final class TicketViewModel: ObservableObject {
 
     func saveSetup(_ roundSetup: RoundSetup, for mediaType: MediaType) {
         setupBySource[mode.roundSource, default: [:]][mediaType] = roundSetup
+        if let data = try? JSONEncoder().encode(setupBySource) {
+            defaults.set(data, forKey: Self.setupBySourceKey)
+        }
     }
 }

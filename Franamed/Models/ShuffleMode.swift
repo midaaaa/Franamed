@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum ShuffleMode: Hashable, CaseIterable {
+enum ShuffleMode: String, Hashable, CaseIterable, Codable {
     case smart
     case random
 

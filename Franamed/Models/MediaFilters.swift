@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MediaFilters: Hashable {
+struct MediaFilters: Hashable, Codable {
     var genres: [Int]? = nil
     var yearRange: ClosedRange<Int>? = nil
     var minRating: Double? = nil

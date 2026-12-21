@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct RoundSetup: Hashable {
+struct RoundSetup: Hashable, Codable {
     var filters = MediaFilters()
     var frameCount = 6
     var shuffle = ShuffleMode.smart
