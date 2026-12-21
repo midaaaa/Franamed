@@ -22,24 +22,49 @@ struct GenrePickerView: View {
     }
 
     var body: some View {
-        List(filteredGenres) { genre in
-            Button {
-                viewModel.toggleGenre(genre.id)
-            } label: {
-                HStack {
-                    Text(genre.name)
-                    Spacer()
-                    if isSelected(genre) {
-                        Image(systemName: "checkmark")
-                    }
-                }
+        List {
+            if searchQuery.text.isEmpty {
+                allGenresRow
             }
-            .foregroundStyle(.primary)
+
+            ForEach(filteredGenres) { genre in
+                genreRow(genre)
+            }
         }
         .scrollEdgeEffectHidden(for: .bottom)
         .task {
             await viewModel.loadGenres()
         }
+    }
+
+    private var allGenresRow: some View {
+        Button {
+            viewModel.filters.genres = nil
+        } label: {
+            HStack {
+                Text("All genres")
+                Spacer()
+                if viewModel.filters.genres == nil {
+                    Image(systemName: "checkmark")
+                }
+            }
+        }
+        .foregroundStyle(.primary)
+    }
+
+    private func genreRow(_ genre: Genre) -> some View {
+        Button {
+            viewModel.toggleGenre(genre.id)
+        } label: {
+            HStack {
+                Text(genre.name)
+                Spacer()
+                if isSelected(genre) {
+                    Image(systemName: "checkmark")
+                }
+            }
+        }
+        .foregroundStyle(.primary)
     }
 
     private func isSelected(_ genre: Genre) -> Bool {

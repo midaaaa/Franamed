@@ -161,9 +161,7 @@ private final class FiltersNavigationController: UINavigationController {
     private var lastHasChanges: Bool?
 
     private weak var rootHost: FilterHost?
-    private weak var genresHost: FilterHost?
     private var clearFiltersItem: UIBarButtonItem?
-    private var clearGenresItem: UIBarButtonItem?
 
     private static let applyHorizontalInset: CGFloat = 24
     private static let applyHeight: CGFloat = 52
@@ -221,7 +219,6 @@ private final class FiltersNavigationController: UINavigationController {
         syncApplyButton()
         syncCloseItem()
         clearFiltersItem?.isEnabled = viewModel.hasFilters
-        clearGenresItem?.isEnabled = viewModel.filters.genres != nil
         isModalInPresentation = viewModel.hasChanges
     }
 
@@ -281,6 +278,7 @@ private final class FiltersNavigationController: UINavigationController {
         let item = host.navigationItem
         item.largeTitleDisplayMode = .never
         item.backButtonDisplayMode = .minimal
+        item.backButtonTitle = String(localized: "Filters")
         item.leftBarButtonItem = makeCloseItem(hasChanges: viewModel.hasChanges)
         lastHasChanges = viewModel.hasChanges
 
@@ -324,15 +322,6 @@ private final class FiltersNavigationController: UINavigationController {
         item.title = String(localized: "Genres")
         item.largeTitleDisplayMode = .never
 
-        let clearItem = UIBarButtonItem(
-            title: String(localized: "Clear"),
-            image: UIImage(systemName: "arrow.counterclockwise"),
-            primaryAction: UIAction { [weak self] _ in self?.viewModel.filters.genres = nil }
-        )
-        clearItem.isEnabled = viewModel.filters.genres != nil
-        item.rightBarButtonItem = clearItem
-        clearGenresItem = clearItem
-
         let search = UISearchController(searchResultsController: nil)
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false
@@ -343,7 +332,6 @@ private final class FiltersNavigationController: UINavigationController {
         let searchItem = item.searchBarPlacementBarButtonItem
         searchItem.identifier = Self.primaryToolbarActionIdentifier
         host.pinnedToolbarItems = [searchItem]
-        genresHost = host
         return host
     }
 
