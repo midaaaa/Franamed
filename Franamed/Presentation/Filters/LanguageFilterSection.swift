@@ -53,7 +53,7 @@ struct LanguageFilterSection: View {
                 showsAllLanguages.toggle()
             }
         } header: {
-            header
+            Text("Original language")
         } footer: {
             Text("Match any selected language.")
         }
@@ -87,20 +87,6 @@ struct LanguageFilterSection: View {
             }
         }
         .foregroundStyle(.primary)
-    }
-
-    private var header: some View {
-        HStack {
-            Text("Original language")
-            Spacer()
-            if selectedCodes?.isEmpty == false {
-                Button("Clear") {
-                    selectedCodes = nil
-                }
-                .font(.caption)
-                .textCase(nil)
-            }
-        }
     }
 
     private func isSelected(_ code: String) -> Bool {
