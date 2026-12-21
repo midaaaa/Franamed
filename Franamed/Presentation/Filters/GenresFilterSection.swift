@@ -9,6 +9,7 @@ import SwiftUI
 
 struct GenresFilterSection: View {
     @ObservedObject var viewModel: RoundFiltersViewModel
+    let onOpen: () -> Void
 
     private var selectedNames: [String] {
         guard let selected = viewModel.filters.genres, !selected.isEmpty else { return [] }
@@ -17,11 +18,17 @@ struct GenresFilterSection: View {
 
     var body: some View {
         Section {
-            NavigationLink {
-                GenrePickerView(viewModel: viewModel)
-            } label: {
-                summary.foregroundStyle(.secondary)
+            Button(action: onOpen) {
+                HStack {
+                    summary.foregroundStyle(.secondary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         } header: {
             Text("Genres")
         } footer: {

@@ -5,15 +5,20 @@
 //  Created by Дмитрий Филимонов on 18.08.2026.
 //
 
+import Combine
 import SwiftUI
+
+final class GenreSearchQuery: ObservableObject {
+    @Published var text = ""
+}
 
 struct GenrePickerView: View {
     @ObservedObject var viewModel: RoundFiltersViewModel
-    @State private var searchText = ""
+    @ObservedObject var searchQuery: GenreSearchQuery
 
     private var filteredGenres: [Genre] {
-        guard !searchText.isEmpty else { return viewModel.genres }
-        return viewModel.genres.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        guard !searchQuery.text.isEmpty else { return viewModel.genres }
+        return viewModel.genres.filter { $0.name.localizedCaseInsensitiveContains(searchQuery.text) }
     }
 
     var body: some View {
@@ -31,17 +36,7 @@ struct GenrePickerView: View {
             }
             .foregroundStyle(.primary)
         }
-        .searchable(text: $searchText)
-        .navigationTitle("Genres")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Clear", systemImage: "arrow.counterclockwise") {
-                    viewModel.filters.genres = nil
-                }
-                .disabled(viewModel.filters.genres == nil)
-            }
-        }
+        .scrollEdgeEffectHidden(for: .bottom)
         .task {
             await viewModel.loadGenres()
         }
@@ -55,7 +50,10 @@ struct GenrePickerView: View {
 #if DEBUG
 #Preview {
     NavigationStack {
-        GenrePickerView(viewModel: RoundFiltersViewModel(mediaFacade: PreviewMediaFacade(), source: .tmdb, mediaType: .movie, initialSetup: RoundSetup()))
+        GenrePickerView(
+            viewModel: RoundFiltersViewModel(mediaFacade: PreviewMediaFacade(), source: .tmdb, mediaType: .movie, initialSetup: RoundSetup()),
+            searchQuery: GenreSearchQuery()
+        )
     }
 }
 #endif

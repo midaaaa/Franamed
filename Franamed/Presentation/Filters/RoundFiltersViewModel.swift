@@ -41,6 +41,7 @@ final class RoundFiltersViewModel: ObservableObject {
     }
 
     private let initialSetup: RoundSetup
+    private var lastCheckedFilters: MediaFilters?
     static let currentYear = Calendar.current.component(.year, from: .now)
     static let defaultYearFrom = 1990
     static let defaultMinRating = 5.0
@@ -80,11 +81,11 @@ final class RoundFiltersViewModel: ObservableObject {
     }
 
     var isApplyDisabled: Bool {
-        isCheckingPreview || previewResultsCount == 0
+        isCheckingPreview || previewResultsCount == 0 || !hasChanges
     }
 
     var applyButtonTitle: String {
-        MoviesCountFormatter.applyButtonTitle(for: previewResultsCount, mediaType: mediaType)
+        MoviesCountFormatter.applyButtonTitle(for: previewResultsCount, mediaType: mediaType, hasChanges: hasChanges)
     }
 
     var setup: RoundSetup {
@@ -105,6 +106,10 @@ final class RoundFiltersViewModel: ObservableObject {
     }
 
     func refreshPreview(filters: MediaFilters) async {
+        if filters == lastCheckedFilters, previewResultsCount != nil {
+            return
+        }
+
         isCheckingPreview = true
 
         do {
@@ -119,6 +124,7 @@ final class RoundFiltersViewModel: ObservableObject {
             case .tmdb: try await mediaFacade.fetchResultsCount(mediaType: mediaType, filters: filters)
             case .curated: try await mediaFacade.fetchCuratedCount(mediaType: mediaType, filters: filters)
             }
+            lastCheckedFilters = filters
         } catch {
             previewResultsCount = 0
         }

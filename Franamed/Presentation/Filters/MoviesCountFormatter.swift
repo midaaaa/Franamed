@@ -12,9 +12,9 @@ enum MoviesCountFormatter {
     private static let resultsPerPage = 20
     static let maxReachableResults = maxReachablePages * resultsPerPage
 
-    static func applyButtonTitle(for resultsCount: Int?, mediaType: MediaType) -> String {
+    static func applyButtonTitle(for resultsCount: Int?, mediaType: MediaType, hasChanges: Bool) -> String {
         guard let resultsCount else {
-            return String(localized: "Apply")
+            return hasChanges ? String(localized: "Apply") : String(localized: "Found")
         }
 
         let cappedCount = min(resultsCount, maxReachableResults)
@@ -24,15 +24,28 @@ enum MoviesCountFormatter {
 
         if cappedCount >= maxReachableResults {
             let maxText = "\(maxReachableResults.formatted())+"
+            if hasChanges {
+                return switch mediaType {
+                case .movie: String(localized: "Apply (~\(maxText) movies)")
+                case .tv: String(localized: "Apply (~\(maxText) series)")
+                }
+            }
             return switch mediaType {
-            case .movie: String(localized: "Apply (~\(maxText) movies)")
-            case .tv: String(localized: "Apply (~\(maxText) series)")
+            case .movie: String(localized: "Found ~\(maxText) movies")
+            case .tv: String(localized: "Found ~\(maxText) series")
+            }
+        }
+
+        if hasChanges {
+            return switch mediaType {
+            case .movie: String(localized: "Apply (~\(cappedCount) movies)")
+            case .tv: String(localized: "Apply (~\(cappedCount) series)")
             }
         }
 
         return switch mediaType {
-        case .movie: String(localized: "Apply (~\(cappedCount) movies)")
-        case .tv: String(localized: "Apply (~\(cappedCount) series)")
+        case .movie: String(localized: "Found ~\(cappedCount) movies")
+        case .tv: String(localized: "Found ~\(cappedCount) series")
         }
     }
 }
