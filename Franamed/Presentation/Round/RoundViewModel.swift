@@ -63,6 +63,7 @@ final class RoundViewModel: ObservableObject {
         error = nil
         outcome = nil
         stats = nil
+        mediaItemWithBackdrops = nil
         closeSearch()
         attemptsRemaining = frameCount
         answerText = ""
@@ -81,6 +82,7 @@ final class RoundViewModel: ObservableObject {
             return
         }
 
+        let startedAt = ContinuousClock.now
         do {
             let loaded = try await fetchRound()
             mediaItemWithBackdrops = loaded
@@ -90,6 +92,10 @@ final class RoundViewModel: ObservableObject {
         } catch let error as BackendError where error.isPlaylistEmpty {
             isPlaylistEmpty = true
         } catch {
+            let remaining = Duration.milliseconds(600) - startedAt.duration(to: .now)
+            if remaining > .zero {
+                try? await Task.sleep(for: remaining)
+            }
             self.error = error
         }
     }
@@ -208,6 +214,12 @@ final class RoundViewModel: ObservableObject {
         let trimmedQuery = answerText.trimmingCharacters(in: .whitespacesAndNewlines)
         let token = searchToken
 
+        guard !trimmedQuery.isEmpty else {
+            searchResults = []
+            hasSearched = false
+            return
+        }
+
         do {
             try await Task.sleep(for: .milliseconds(400))
         } catch {
@@ -215,12 +227,6 @@ final class RoundViewModel: ObservableObject {
         }
 
         guard token == searchToken, outcome == nil else { return }
-
-        guard !trimmedQuery.isEmpty else {
-            searchResults = []
-            hasSearched = false
-            return
-        }
 
         do {
             let language = detectTMDBLanguage(from: trimmedQuery)

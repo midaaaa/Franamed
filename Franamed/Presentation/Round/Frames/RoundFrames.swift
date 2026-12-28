@@ -14,6 +14,7 @@ final class RoundFrames: ObservableObject {
     @Published private(set) var displayedURL: URL?
     @Published private(set) var isWaiting = false
     @Published private(set) var hasPresentedFrame = false
+    @Published private(set) var initialFrameError: Error?
     @Published private var frameLight: HallFrameSample = .dark
     @Published private(set) var picture: HallPicture?
 
@@ -33,6 +34,7 @@ final class RoundFrames: ObservableObject {
     }
 
     func show(_ url: URL?, isRoundLoading: Bool) async {
+        initialFrameError = nil
         guard let url else {
             waitForRound(isLoading: isRoundLoading)
             return
@@ -70,15 +72,39 @@ final class RoundFrames: ObservableObject {
         images = images.filter { round.contains($0.key) }
         frameLights = frameLights.filter { round.contains($0.key) }
         pictures = pictures.filter { round.contains($0.key) }
-        for url in urls {
-            guard !Task.isCancelled else { return }
-            if images[url] == nil, let image = await FrameDownloads.shared.image(for: url) {
-                guard !Task.isCancelled else { return }
-                images[url] = image
-            }
+        guard !urls.isEmpty else { return }
+
+        let missing = urls.filter { images[$0] == nil }
+        for url in urls where images[url] != nil {
             await prepareLight(url)
             await preparePicture(url)
         }
+
+        await withTaskGroup(of: (URL, UIImage)?.self) { group in
+            for url in missing {
+                group.addTask {
+                    await Self.downloadForPreload(url)
+                }
+            }
+            for await result in group {
+                guard let (url, image) = result, !Task.isCancelled else { continue }
+                images[url] = image
+                await prepareLight(url)
+                await preparePicture(url)
+            }
+        }
+    }
+
+    private nonisolated static func downloadForPreload(_ url: URL) async -> (URL, UIImage)? {
+        var attempt = 0
+        while !Task.isCancelled {
+            if let image = await FrameDownloads.shared.image(for: url) {
+                return (url, image)
+            }
+            attempt += 1
+            try? await Task.sleep(for: min(.milliseconds(400 * attempt), retryCap))
+        }
+        return nil
     }
 
     private func download(_ url: URL) async {
@@ -89,12 +115,21 @@ final class RoundFrames: ObservableObject {
         let fitting = source == url ? nil : displayPixelWidth
         var attempt = 0
         while !Task.isCancelled {
-            if let image = await FrameDownloads.shared.image(for: source, fittingPixelWidth: fitting) {
-                if !Task.isCancelled { images[url] = image }
+            switch await FrameDownloads.shared.imageResult(for: source, fittingPixelWidth: fitting) {
+            case let .success(image):
+                guard !Task.isCancelled else { return }
+                images[url] = image
+                initialFrameError = nil
                 return
+            case let .failure(error):
+                guard !Task.isCancelled else { return }
+                if !hasPresentedFrame {
+                    isWaiting = false
+                    initialFrameError = error
+                }
+                attempt += 1
+                try? await Task.sleep(for: min(.milliseconds(400 * attempt), Self.retryCap))
             }
-            attempt += 1
-            try? await Task.sleep(for: min(.milliseconds(400 * attempt), Self.retryCap))
         }
     }
 
@@ -119,6 +154,7 @@ final class RoundFrames: ObservableObject {
         frameLight = frameLights[url] ?? .dark
         picture = pictures[url]
         hasPresentedFrame = true
+        initialFrameError = nil
         isWaiting = false
     }
 
@@ -131,6 +167,7 @@ final class RoundFrames: ObservableObject {
     private func waitForRound(isLoading: Bool) {
         clearDisplayed()
         hasPresentedFrame = false
+        initialFrameError = nil
         isWaiting = isLoading
     }
 }

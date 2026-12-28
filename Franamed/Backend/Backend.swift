@@ -20,7 +20,14 @@ struct Backend: Sendable {
     let playedTitles: PlayedTitlesStore
     let playlistsStore: PlaylistsStore
 
-    init(configuration: BackendConfiguration = .default, session: URLSession = .shared) {
+    private static let defaultSession: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 5
+        configuration.timeoutIntervalForResource = 12
+        return URLSession(configuration: configuration)
+    }()
+
+    init(configuration: BackendConfiguration = .default, session: URLSession = Backend.defaultSession) {
         let client = BackendAPIClient(configuration: configuration, session: session)
 
         self.configuration = configuration

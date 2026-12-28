@@ -126,7 +126,7 @@ struct AnswerBarActionShape: View, Animatable {
         .glassEffect(glassStyle, in: glassShape)
         .animation(.easeInOut(duration: 0.3), value: isStampPhase)
         .animation(.snappy, value: isBlocked)
-        .allowsHitTesting(!isTransitioning)
+        .allowsHitTesting(!isTransitioning && !isBlocked)
         .position(x: shapeCenterX, y: barHeight / 2)
     }
 }

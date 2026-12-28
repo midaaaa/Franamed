@@ -11,12 +11,19 @@ final class TMDBClient: TMDBClientProtocol {
     private static let defaultBaseURL = "https://api.themoviedb.org"
     private static let imageBaseURL = "https://image.tmdb.org"
 
+    private static let defaultSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 5
+        configuration.timeoutIntervalForResource = 12
+        return URLSession(configuration: configuration)
+    }()
+
     private let apiKey: String
     private let baseURL: String
     private let session: URLSession
     private let decoder: JSONDecoder
 
-    init(apiKey: String, baseURL: String = TMDBClient.defaultBaseURL, session: URLSession = .shared) {
+    init(apiKey: String, baseURL: String = TMDBClient.defaultBaseURL, session: URLSession = TMDBClient.defaultSession) {
         self.apiKey = apiKey
         self.baseURL = baseURL
         self.session = session

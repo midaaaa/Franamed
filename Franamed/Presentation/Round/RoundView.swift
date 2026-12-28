@@ -55,6 +55,7 @@ struct RoundView: View {
     @State private var isFormDismissed = false
     @State private var formCollapse: CGFloat = 0
     @State private var isShareLifted = false
+    @State private var errorScreen: (kind: RoundErrorKind, light: HallFrameSample, picture: HallPicture)?
     private let mode: TicketGameMode
     @ObservedObject private var playlists: PlaylistsViewModel
     private let playlistID: String?
@@ -139,111 +140,117 @@ struct RoundView: View {
     }
 
     var body: some View {
-        Group {
-            if let error = viewModel.error {
-                Text(error.localizedDescription)
-            } else {
-                VStack(spacing: 0) {
-                    FrameView(maxWidth: frameMaxWidth)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                        frameWidth = width
-                        frames.displayPixelWidth = width * displayScale
-                    }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { frameHeight = $0 }
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.backgroundSpace)).midX } action: {
-                        frameMidX = $0
-                    }
-                    .layoutPriority(1)
-
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-                .offset(x: centerShift)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                .readsHorizontalFold($fold)
-                .overlay {
-                    HallPhoneSurface(phone: phone, frameHeight: frameHeight, frameMidX: frameMidX,
-                                     onToggleOrientation: { isPhonePortrait.toggle() },
-                                     onTapPrevious: { viewModel.showPreviousFrame() },
-                                     onTapNext: { viewModel.showNextFrame() })
-                }
-                .background {
-                    Color.clear
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                            fullHeight = $0
-                            highestBarBottom = 0
-                        }
-                        .ignoresSafeArea(.keyboard)
-                }
-                .overlay(alignment: .bottom) { bottomActionBar.offset(x: centerShift) }
-                .coordinateSpace(.named(Self.contentSpace))
-                .navigationBarTitleDisplayMode(.inline)
-                #if DEBUG
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu("Phone", systemImage: isPhonePortrait ? "iphone" : "iphone.landscape") {
-                            percentPicker("Edge tilt", "How much the phone turns toward corners", $phoneAim,
-                                          HallPhone.Settings.aimStops)
-                            percentPicker("Size in hand", "Share of screen width", $phoneWidth,
-                                          HallPhone.Settings.widthStops)
-                            Toggle(isOn: $showsPhoneGrid) {
-                                Text("Grid")
-                                Text("3×3 lines")
-                            }
-                            Picker(selection: $isPhoneWide) {
-                                Text("4:3").tag(false)
-                                Text("16:9").tag(true)
-                            } label: {
-                                Text("Camera frame")
-                                Text("16:9 is 1.33× closer")
-                            }
-                            .pickerStyle(.menu)
-                            Toggle(isOn: $phoneSlowFinder) {
-                                Text("30 fps screen")
-                                Text("Like a camera")
-                            }
-                            levelPicker("Phone glow", "Halo around the screen", $phoneBloom)
-                            levelPicker("Frame glow", "Halo around the hall screen", $screenBloom)
-                            ControlGroup {
-                                colorButton(HallPhoneColor.white)
-                                colorButton(HallPhoneColor.black)
-                                colorButton(phoneCustomColor)
-                                Button("Custom color", systemImage: "paintpalette") { isPickingPhoneColor = true }
-                            } label: {
-                                Text("Body color")
-                            }
-                            .controlGroupStyle(.palette)
-                            Toggle(isOn: $isStatsMocked) {
-                                Text("Mock stats")
-                                Text("Random stats after answer")
-                            }
-                        }
-                    }
-                }
-                .sheet(isPresented: $isPickingPhoneColor) {
-                    ColorPicker("Body color", selection: Binding(
-                        get: { Color(uiColor: HallPhoneColor.uiColor(phoneColor)) },
-                        set: { color in
-                            phoneCustomColor = HallPhoneColor.hex(UIColor(color))
-                            phoneColor = phoneCustomColor
-                        }
-                    ), supportsOpacity: false)
-                    .padding()
-                    .presentationDetents([.height(120)])
-                }
-                #endif
+        VStack(spacing: 0) {
+            FrameView(maxWidth: frameMaxWidth)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                frameWidth = width
+                frames.displayPixelWidth = width * displayScale
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { frameHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.backgroundSpace)).midX } action: {
+                frameMidX = $0
+            }
+            .layoutPriority(1)
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+        .offset(x: centerShift)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .readsHorizontalFold($fold)
+        .overlay {
+            HallPhoneSurface(phone: phone, frameHeight: frameHeight, frameMidX: frameMidX,
+                             onToggleOrientation: { isPhonePortrait.toggle() },
+                             onTapPrevious: { viewModel.showPreviousFrame() },
+                             onTapNext: { viewModel.showNextFrame() })
         }
         .background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    fullHeight = $0
+                    highestBarBottom = 0
+                }
+                .ignoresSafeArea(.keyboard)
+        }
+        .overlay(alignment: .bottom) { bottomActionBar.offset(x: centerShift) }
+        .coordinateSpace(.named(Self.contentSpace))
+        .navigationBarTitleDisplayMode(.inline)
+        #if DEBUG
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Phone", systemImage: isPhonePortrait ? "iphone" : "iphone.landscape") {
+                    percentPicker("Edge tilt", "How much the phone turns toward corners", $phoneAim,
+                                  HallPhone.Settings.aimStops)
+                    percentPicker("Size in hand", "Share of screen width", $phoneWidth,
+                                  HallPhone.Settings.widthStops)
+                    Toggle(isOn: $showsPhoneGrid) {
+                        Text("Grid")
+                        Text("3×3 lines")
+                    }
+                    Picker(selection: $isPhoneWide) {
+                        Text("4:3").tag(false)
+                        Text("16:9").tag(true)
+                    } label: {
+                        Text("Camera frame")
+                        Text("16:9 is 1.33× closer")
+                    }
+                    .pickerStyle(.menu)
+                    Toggle(isOn: $phoneSlowFinder) {
+                        Text("30 fps screen")
+                        Text("Like a camera")
+                    }
+                    levelPicker("Phone glow", "Halo around the screen", $phoneBloom)
+                    levelPicker("Frame glow", "Halo around the hall screen", $screenBloom)
+                    ControlGroup {
+                        colorButton(HallPhoneColor.white)
+                        colorButton(HallPhoneColor.black)
+                        colorButton(phoneCustomColor)
+                        Button("Custom color", systemImage: "paintpalette") { isPickingPhoneColor = true }
+                    } label: {
+                        Text("Body color")
+                    }
+                    .controlGroupStyle(.palette)
+                    Toggle(isOn: $isStatsMocked) {
+                        Text("Mock stats")
+                        Text("Random stats after answer")
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $isPickingPhoneColor) {
+            ColorPicker("Body color", selection: Binding(
+                get: { Color(uiColor: HallPhoneColor.uiColor(phoneColor)) },
+                set: { color in
+                    phoneCustomColor = HallPhoneColor.hex(UIColor(color))
+                    phoneColor = phoneCustomColor
+                }
+            ), supportsOpacity: false)
+            .padding()
+            .presentationDetents([.height(120)])
+        }
+        #endif
+        .background {
             if frameHeight > 0 {
-                RoundBackground(light: frames.hallLight, frameHeight: frameHeight, frameMidX: frameMidX,
-                                picture: frames.picture,
-                                isWaiting: frames.isWaiting && frames.picture == nil, phone: phone,
+                RoundBackground(light: errorScreen?.light ?? frames.hallLight,
+                                frameHeight: frameHeight, frameMidX: frameMidX,
+                                picture: errorScreen?.picture ?? frames.picture,
+                                isWaiting: errorScreen == nil && frames.isWaiting && frames.picture == nil,
+                                phone: phone,
                                 isProtected: isFrameProtected, showsCaptureBanner: showsCaptureBanner,
                                 coordinateSpace: Self.backgroundSpace)
                     .environment(\.isHallCovered, isShareLifted)
             }
+        }
+        .task(id: errorScreenKey) {
+            guard let kind = roundErrorKind else {
+                errorScreen = nil
+                return
+            }
+            let size = CGSize(width: frameWidth, height: frameHeight)
+            let content = await RoundErrorBanner(kind: kind).hallContent(size: size, displayScale: displayScale)
+            guard !Task.isCancelled, roundErrorKind == kind, let picture = content.picture else { return }
+            errorScreen = (kind, content.light, picture)
         }
         .coordinateSpace(.named(Self.backgroundSpace))
         .onChange(of: viewModel.isPlaylistEmpty) { _, isEmpty in
@@ -305,12 +312,13 @@ struct RoundView: View {
             keyboardHeight = height
             withAnimation(ResultStubPeek.keyboardSettleAnimation) { keyboardLift = Self.keyboardLift(forHeight: height) }
         }
-        .onChange(of: viewModel.outcome) { _, newOutcome in
+        .onChange(of: isBarMorphed) { _, morphed in
             isMorphAnimating = true
-            if newOutcome != nil {
+            if morphed {
                 isAnswerFieldFocused = false
-                ticketBeforeAnswer = storedPlaylistTicket
-                let morphsViaStamp = nextAction.stamp != nil
+                let hasOutcome = viewModel.outcome != nil
+                if hasOutcome { ticketBeforeAnswer = storedPlaylistTicket }
+                let morphsViaStamp = hasOutcome && nextAction.stamp != nil
                 if morphsViaStamp { collapseForm() }
                 let morph = morphsViaStamp ? AnswerBarActionShape.stampMorphAnimation : .smooth
                 withAnimation(morph, completionCriteria: .logicallyComplete) {
@@ -417,6 +425,9 @@ struct RoundView: View {
     }
 
     private var nextAction: AnswerBarNext {
+        if viewModel.error != nil {
+            return AnswerBarNext(title: String(localized: "Retry"))
+        }
         guard mode == .collection else { return AnswerBarNext(title: String(localized: "Next")) }
         guard let ticket = answeredTicket ?? storedPlaylistTicket, ticket.isFinished else {
             return AnswerBarNext(title: String(localized: "Next item"))
@@ -497,7 +508,7 @@ struct RoundView: View {
                 onSubmit: submitIfReady,
                 onAnswerTextChange: { await viewModel.searchAnswer() },
                 onVisibleHeightChange: updateAnswerBarHeight,
-                hasOutcome: viewModel.outcome != nil
+                hasOutcome: isBarMorphed
             )
             .environment(\.suggestionsMaxHeight, suggestionsMaxHeight)
             .environment(\.suggestionsRestRows, suggestionsRestRows)
@@ -513,7 +524,7 @@ struct RoundView: View {
                     isTransitioning: isMorphAnimating,
                     next: nextAction,
                     onSubmit: submitIfReady,
-                    onNewGame: startNewRound
+                    onNewGame: handleMorphedAction
                 )
             }
             .frame(height: suggestionRowHeight)
@@ -532,7 +543,7 @@ struct RoundView: View {
 
     @ViewBuilder
     private var resultStub: some View {
-        if !viewModel.isLoading, !isStubLeaving, frames.hasPresentedFrame, let media = viewModel.mediaItemWithBackdrops {
+        if !viewModel.isLoading, !isStubLeaving, viewModel.error == nil, frames.hasPresentedFrame, let media = viewModel.mediaItemWithBackdrops {
             ResultStubPeek(placement: stubPlacement,
                            item: media.item,
                            mediaType: viewModel.mediaType,
@@ -604,8 +615,26 @@ struct RoundView: View {
                                         to: nil, from: nil, for: nil)
     }
 
+    private var roundErrorKind: RoundErrorKind? {
+        if let error = viewModel.error {
+            return RoundErrorKind(error: error, source: viewModel.source)
+        }
+        if let frameError = frames.initialFrameError {
+            return RoundErrorKind(error: frameError, source: .tmdb)
+        }
+        return nil
+    }
+
+    private var errorScreenKey: ErrorScreenKey {
+        ErrorScreenKey(kind: roundErrorKind, width: frameWidth.rounded(), height: frameHeight.rounded())
+    }
+
+    private var isBarMorphed: Bool {
+        viewModel.outcome != nil || viewModel.error != nil
+    }
+
     private var isFrameProtected: Bool {
-        isScreenProtected && viewModel.outcome == nil
+        isScreenProtected && viewModel.outcome == nil && viewModel.error == nil && frames.initialFrameError == nil
     }
 
     private var showsCaptureBanner: Bool {
@@ -613,7 +642,16 @@ struct RoundView: View {
     }
 
     private var isSubmitBlocked: Bool {
-        isInputBlocked || (viewModel.outcome == nil && !frames.hasPresentedFrame)
+        isInputBlocked
+    }
+
+    private func handleMorphedAction() {
+        if viewModel.error != nil {
+            guard !viewModel.isLoading else { return }
+            Task { await viewModel.loadRound() }
+        } else {
+            startNewRound()
+        }
     }
 
     private func submitIfReady() {
@@ -622,7 +660,7 @@ struct RoundView: View {
     }
 
     private var isInputBlocked: Bool {
-        viewModel.isLoading
+        viewModel.isLoading || (!isBarMorphed && !frames.hasPresentedFrame)
     }
 
     private func updateAnswerBarHeight(_ newHeight: CGFloat) {
@@ -643,6 +681,12 @@ private struct FrameRequest: Equatable {
 private struct StubIdentity: Hashable {
     let itemID: Int
     let round: Int
+}
+
+private struct ErrorScreenKey: Equatable {
+    let kind: RoundErrorKind?
+    let width: CGFloat
+    let height: CGFloat
 }
 
 #if DEBUG
