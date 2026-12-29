@@ -15,6 +15,7 @@ struct RoundBackground: View {
     let isWaiting: Bool
     let phone: HallPhone
     let isProtected: Bool
+    let preloadsCaptureBackdrop: Bool
     let showsCaptureBanner: Bool
     let coordinateSpace: String
 
@@ -36,8 +37,9 @@ struct RoundBackground: View {
             let origin = bounds.minY
             let midX = frameMidX - bounds.minX
             ZStack(alignment: .topLeading) {
-                if isProtected {
+                if isProtected || preloadsCaptureBackdrop {
                     captureLayer(size: proxy.size, origin: origin, midX: midX)
+                        .opacity(isProtected ? 1 : 0)
                 }
                 ProtectedContent(isProtected: isProtected) {
                     liveLayer(size: proxy.size, origin: origin, midX: midX)
@@ -75,7 +77,7 @@ struct RoundBackground: View {
 
     private func captureLayer(size: CGSize, origin: CGFloat, midX: CGFloat) -> some View {
         let key = BackdropKey(size: size, origin: origin, midX: midX, frameHeight: frameHeight,
-                              light: showsCaptureBanner ? nil : light)
+                              light: (showsCaptureBanner || preloadsCaptureBackdrop) ? nil : light)
         return Group {
             if let backdrop, backdrop.key == key {
                 Image(uiImage: backdrop.image)
@@ -105,7 +107,7 @@ struct RoundBackground: View {
             Image(uiImage: hall)
                 .resizable()
                 .frame(width: size.width, height: size.height)
-            if showsCaptureBanner {
+            if showsCaptureBanner || preloadsCaptureBackdrop {
                 CaptureWarningBanner()
                     .frame(width: size.width, height: frameHeight)
                     .offset(y: -origin)

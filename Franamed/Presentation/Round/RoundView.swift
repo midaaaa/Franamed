@@ -55,6 +55,7 @@ struct RoundView: View {
     @State private var isFormDismissed = false
     @State private var formCollapse: CGFloat = 0
     @State private var isShareLifted = false
+    @State private var frameRetryToken = 0
     @State private var errorScreen: (kind: RoundErrorKind, light: HallFrameSample, picture: HallPicture)?
     private let mode: TicketGameMode
     @ObservedObject private var playlists: PlaylistsViewModel
@@ -235,9 +236,11 @@ struct RoundView: View {
                 RoundBackground(light: errorScreen?.light ?? frames.hallLight,
                                 frameHeight: frameHeight, frameMidX: frameMidX,
                                 picture: errorScreen?.picture ?? frames.picture,
-                                isWaiting: errorScreen == nil && frames.isWaiting && frames.picture == nil,
+                                isWaiting: errorScreen == nil && frames.picture == nil && (frames.isWaiting || viewModel.isLoading || roundErrorKind != nil),
                                 phone: phone,
-                                isProtected: isFrameProtected, showsCaptureBanner: showsCaptureBanner,
+                                isProtected: isFrameProtected,
+                                preloadsCaptureBackdrop: isScreenProtected && viewModel.outcome == nil,
+                                showsCaptureBanner: showsCaptureBanner,
                                 coordinateSpace: Self.backgroundSpace)
                     .environment(\.isHallCovered, isShareLifted)
             }
@@ -274,7 +277,7 @@ struct RoundView: View {
             }
         }
         .task { await viewModel.loadRound() }
-        .task(id: FrameRequest(url: currentFrameURL, isRoundLoading: viewModel.isLoading)) {
+        .task(id: FrameRequest(url: currentFrameURL, isRoundLoading: viewModel.isLoading, retryToken: frameRetryToken)) {
             await frames.show(currentFrameURL, isRoundLoading: viewModel.isLoading)
         }
         .task(id: frameURLs) {
@@ -285,6 +288,9 @@ struct RoundView: View {
         }
         .onChange(of: viewModel.searchResults) { _, _ in
             pendingAnimatedHeightCatchUp = true
+        }
+        .onChange(of: frames.hasPresentedFrame) { _, presented in
+            if presented { viewModel.retryDetailsIfNeeded() }
         }
         .onChange(of: viewModel.recordedFinishes) { _, _ in
             refreshPlaylist()
@@ -425,7 +431,7 @@ struct RoundView: View {
     }
 
     private var nextAction: AnswerBarNext {
-        if viewModel.error != nil {
+        if viewModel.error != nil || frames.initialFrameError != nil {
             return AnswerBarNext(title: String(localized: "Retry"))
         }
         guard mode == .collection else { return AnswerBarNext(title: String(localized: "Next")) }
@@ -630,11 +636,11 @@ struct RoundView: View {
     }
 
     private var isBarMorphed: Bool {
-        viewModel.outcome != nil || viewModel.error != nil
+        viewModel.outcome != nil || viewModel.error != nil || frames.initialFrameError != nil
     }
 
     private var isFrameProtected: Bool {
-        isScreenProtected && viewModel.outcome == nil && viewModel.error == nil && frames.initialFrameError == nil
+        isScreenProtected && viewModel.outcome == nil && frames.picture != nil && viewModel.error == nil && frames.initialFrameError == nil
     }
 
     private var showsCaptureBanner: Bool {
@@ -649,6 +655,10 @@ struct RoundView: View {
         if viewModel.error != nil {
             guard !viewModel.isLoading else { return }
             Task { await viewModel.loadRound() }
+        } else if frames.initialFrameError != nil {
+            guard !frames.isWaiting else { return }
+            frameRetryToken &+= 1
+            viewModel.retryDetailsIfNeeded()
         } else {
             startNewRound()
         }
@@ -676,6 +686,7 @@ struct RoundView: View {
 private struct FrameRequest: Equatable {
     let url: URL?
     let isRoundLoading: Bool
+    let retryToken: Int
 }
 
 private struct StubIdentity: Hashable {

@@ -111,6 +111,7 @@ final class RoundFrames: ObservableObject {
         isWaiting = true
         clearDisplayed()
 
+        let startedAt = ContinuousClock.now
         let source = Self.source(for: url, displayPixelWidth: displayPixelWidth)
         let fitting = source == url ? nil : displayPixelWidth
         var attempt = 0
@@ -124,6 +125,13 @@ final class RoundFrames: ObservableObject {
             case let .failure(error):
                 guard !Task.isCancelled else { return }
                 if !hasPresentedFrame {
+                    if attempt == 0 {
+                        let remaining = Duration.milliseconds(600) - startedAt.duration(to: .now)
+                        if remaining > .zero {
+                            try? await Task.sleep(for: remaining)
+                        }
+                        guard !Task.isCancelled else { return }
+                    }
                     isWaiting = false
                     initialFrameError = error
                 }

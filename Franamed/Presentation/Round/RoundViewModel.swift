@@ -37,6 +37,7 @@ final class RoundViewModel: ObservableObject {
     @Published private(set) var stats: RoundStats?
     @Published private(set) var recordedFinishes = 0
     private var detailsTask: Task<Void, Never>?
+    private var isFetchingDetails = false
     private var pendingResume: PlaylistRoundResume?
     private let onResumeChange: ((PlaylistRoundResume?) -> Void)?
     private let mediaFacade: MediaFacadeProtocol
@@ -179,12 +180,21 @@ final class RoundViewModel: ObservableObject {
 
     private func prefetchDetails(for item: MediaItem) {
         detailsTask?.cancel()
+        isFetchingDetails = true
         detailsTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            defer { isFetchingDetails = false }
             let fetched = try? await mediaFacade.fetchDetails(mediaType: mediaType, id: item.id)
             guard !Task.isCancelled else { return }
             details = fetched
         }
+    }
+
+    func retryDetailsIfNeeded() {
+        if details == nil, !isFetchingDetails, let item = mediaItemWithBackdrops?.item {
+            prefetchDetails(for: item)
+        }
+        prefetchGenreNames()
     }
 
     private func prefetchGenreNames() {
