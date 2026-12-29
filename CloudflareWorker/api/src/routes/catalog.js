@@ -113,6 +113,29 @@ export async function handleCatalog(request, env, segments, url) {
         return json({ count: row.count, exact: true });
     }
 
+    // GET /v1/catalog/stats — public summary of published titles and playable frames
+    if (segments[0] === "stats" && segments.length === 1 && request.method === "GET") {
+        await authenticate(request, env);
+        const rows = await env.DB.prepare(
+            `SELECT media_type,
+                    COUNT(*) AS titles,
+                    COALESCE(SUM(approved_images), 0) AS frames
+             FROM media_items
+             WHERE published = 1
+             GROUP BY media_type`
+        ).all();
+
+        let movies = 0;
+        let series = 0;
+        let frames = 0;
+        for (const row of rows.results) {
+            if (row.media_type === "movie") movies = row.titles || 0;
+            else if (row.media_type === "tv") series = row.titles || 0;
+            frames += row.frames || 0;
+        }
+        return json({ movies, series, titles: movies + series, frames });
+    }
+
     // GET /v1/catalog/items/{key} — one title with every image and its state
     if (segments[0] === "items" && segments.length === 2 && request.method === "GET") {
         await authenticate(request, env);

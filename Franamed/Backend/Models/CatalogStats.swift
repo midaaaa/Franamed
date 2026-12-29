@@ -18,14 +18,15 @@ struct CatalogStats: Codable, Sendable {
         let total: Int
         let approved: Int
         let playable: Int
-        let finalized: Int
+        let finalized: Int?
+        let published: Int?
         let withPoster: Int
 
         var id: String { mediaType.rawValue }
 
         private enum CodingKeys: String, CodingKey {
             case mediaType = "media_type"
-            case total, approved, playable, finalized, withPoster
+            case total, approved, playable, finalized, published, withPoster
         }
     }
 }

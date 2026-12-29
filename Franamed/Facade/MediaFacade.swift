@@ -118,4 +118,20 @@ final class MediaFacade: MediaFacadeProtocol {
     func fetchCuratedCount(mediaType: MediaType, filters: MediaFilters) async throws -> Int {
         try await backend.catalogIndex.current().entries(mediaType: mediaType, filters: filters).count
     }
+
+    func fetchCatalogSummary() async throws -> CatalogSummary {
+        if let publicStats = try? await backend.catalog.stats() {
+            return publicStats
+        }
+        let index = try await backend.catalogIndex.current()
+        let movies = index.entries(mediaType: .movie, filters: MediaFilters()).count
+        let series = index.entries(mediaType: .tv, filters: MediaFilters()).count
+        let adminStats = try? await backend.admin.stats()
+        return CatalogSummary(
+            movies: movies,
+            series: series,
+            titles: movies + series,
+            frames: adminStats?.images["approved"]
+        )
+    }
 }

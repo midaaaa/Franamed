@@ -40,6 +40,10 @@ final class BackendCatalogService: BackendCatalogServiceProtocol {
         try await client.get("/v1/catalog/index", ifNoneMatch: version)
     }
 
+    func stats() async throws -> CatalogSummary {
+        try await client.get("/v1/catalog/stats")
+    }
+
     func item(key: String) async throws -> CuratedItemDetail {
         try await client.get("/v1/catalog/items/\(key)")
     }

@@ -358,6 +358,8 @@ res = await call("mod", "GET", "/v1/curation/home");
 check("the report badge counts frames", res.body.badges.reports === 2, JSON.stringify(res.body.badges));
 res = await call("me", "GET", "/v1/admin/stats");
 check("stats count published titles", res.status === 200 && res.body.items.every((kind) => "published" in kind), JSON.stringify(res.body.items));
+res = await call("plain", "GET", "/v1/catalog/stats");
+check("public catalog stats work for a player", res.status === 200 && typeof res.body.titles === "number" && typeof res.body.frames === "number", JSON.stringify(res.body));
 
 console.log("usage");
 res = await call("me", "GET", "/v1/admin/usage");

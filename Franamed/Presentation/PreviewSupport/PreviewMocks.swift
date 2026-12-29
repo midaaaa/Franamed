@@ -57,6 +57,10 @@ struct PreviewMediaFacade: MediaFacadeProtocol {
     func fetchCuratedCount(mediaType: MediaType, filters: MediaFilters) async throws -> Int {
         87
     }
+
+    func fetchCatalogSummary() async throws -> CatalogSummary {
+        CatalogSummary(movies: 42, series: 14, titles: 56, frames: 486)
+    }
 }
 
 extension MediaItem {

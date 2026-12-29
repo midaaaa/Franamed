@@ -20,4 +20,5 @@ protocol MediaFacadeProtocol {
     func finishRound(mediaType: MediaType, tmdbId: Int, frameCount: Int, solvedAtFrame: Int?, playlistId: String?) async -> RoundStats?
     func resetPlayedTitles() async throws
     func fetchCuratedCount(mediaType: MediaType, filters: MediaFilters) async throws -> Int
+    func fetchCatalogSummary() async throws -> CatalogSummary
 }

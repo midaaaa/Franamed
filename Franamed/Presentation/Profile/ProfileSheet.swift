@@ -20,6 +20,8 @@ struct ProfileSheet: View {
 
     @State private var isConfirmingReset = false
     @State private var isCurating = false
+    @State private var isShowingCredits = false
+    @Namespace private var creditsZoom
     @State private var cacheSize: Int?
     @State private var isClearingCache = false
 
@@ -125,6 +127,20 @@ struct ProfileSheet: View {
                     } message: {
                         Text("All titles will become new again. This cannot be undone.")
                     }
+                } footer: {
+                    Button {
+                        isShowingCredits = true
+                    } label: {
+                        Label("Credits", systemImage: "film")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .matchedTransitionSource(id: "credits", in: creditsZoom)
+                    .padding(.top, 18)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
 
                 Section {
@@ -146,6 +162,24 @@ struct ProfileSheet: View {
             .navigationTitle("Profile")
             .fullScreenCover(isPresented: $isCurating) {
                 CuratingHostingView { isCurating = false }
+            }
+            .fullScreenCover(isPresented: $isShowingCredits) {
+                RoundNavigation {
+                    CreditsView(mediaFacade: mediaFacade)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button {
+                                    isShowingCredits = false
+                                } label: {
+                                    Image(systemName: "xmark")
+                                }
+                                .keyboardShortcut(.cancelAction)
+                            }
+                        }
+                }
+                .ignoresSafeArea()
+                .interactiveDismissDisabled()
+                .navigationTransition(.zoom(sourceID: "credits", in: creditsZoom))
             }
             .task { cacheSize = await CacheMaintenance.diskUsage() }
             .toolbar {

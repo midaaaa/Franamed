@@ -11,118 +11,6 @@
         }
       }
     },
-    "Check your connection and try again" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check your connection and try again"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Проверьте подключение и повторите"
-          }
-        }
-      }
-    },
-    "Couldn't load round" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load round"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось загрузить раунд"
-          }
-        }
-      }
-    },
-    "Couldn't reach TMDB" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't reach TMDB"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось загрузить"
-          }
-        }
-      }
-    },
-    "No internet connection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No internet connection"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нет интернета"
-          }
-        }
-      }
-    },
-    "Try again later" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try again later"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попробуйте позже"
-          }
-        }
-      }
-    },
-    "Try changing filters or retry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try changing filters or retry"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попробуйте изменить фильтры"
-          }
-        }
-      }
-    },
-    "Try turning on a VPN and retry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try turning on a VPN and retry"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попробуйте включить VPN и повторить"
-          }
-        }
-      }
-    },
     " · %llds" : {
       "localizations" : {
         "en" : {
@@ -2160,6 +2048,22 @@
         }
       }
     },
+    "Check your connection and try again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте подключение и повторите"
+          }
+        }
+      }
+    },
     "Check your internet connection and try again." : {
       "localizations" : {
         "en" : {
@@ -2577,6 +2481,22 @@
         }
       }
     },
+    "Couldn't load round" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load round"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить раунд"
+          }
+        }
+      }
+    },
     "Couldn't load users" : {
       "localizations" : {
         "en" : {
@@ -2605,6 +2525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тайтл не открылся"
+          }
+        }
+      }
+    },
+    "Couldn't reach TMDB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach TMDB"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить"
           }
         }
       }
@@ -2717,6 +2653,84 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Создать, наполнить, упорядочить, выпустить"
+          }
+        }
+      }
+    },
+    "Created & Produced by" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создатель и продюсер"
+          }
+        }
+      }
+    },
+    "Creative Director" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Креативный директор"
+          }
+        }
+      }
+    },
+    "Credits" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Титры"
+          }
+        }
+      }
+    },
+    "Credits.Frames" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frames"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кадров"
+          }
+        }
+      }
+    },
+    "Credits.Movies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фильмов"
+          }
+        }
+      }
+    },
+    "Credits.Series" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сериалов"
           }
         }
       }
@@ -2894,6 +2908,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Множитель урона с фильма"
+          }
+        }
+      }
+    },
+    "Data provided by" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные предоставлены"
           }
         }
       }
@@ -3122,6 +3146,16 @@
         }
       }
     },
+    "Dmitrii Filimonov" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дмитрий Филимонов"
+          }
+        }
+      }
+    },
     "Don't show to players even when ready" : {
       "localizations" : {
         "en" : {
@@ -3204,12 +3238,6 @@
     },
     "Duel" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duel"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5503,6 +5531,16 @@
         }
       }
     },
+    "Mustafa Natur" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мустафа Натур"
+          }
+        }
+      }
+    },
     "Name or ID" : {
       "localizations" : {
         "en" : {
@@ -5867,6 +5905,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "кадров нет"
+          }
+        }
+      }
+    },
+    "No internet connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet connection"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет интернета"
           }
         }
       }
@@ -7073,6 +7127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Постеры, кадры и сведения о фильмах скачаются заново по мере показа. Подборки и игровой прогресс сохранятся."
+          }
+        }
+      }
+    },
+    "Powered by" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает на"
           }
         }
       }
@@ -9216,6 +9280,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В тренде за неделю"
+          }
+        }
+      }
+    },
+    "Try again later" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again later"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуйте позже"
+          }
+        }
+      }
+    },
+    "Try changing filters or retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try changing filters or retry"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуйте изменить фильтры"
+          }
+        }
+      }
+    },
+    "Try turning on a VPN and retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try turning on a VPN and retry"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуйте включить VPN и повторить"
           }
         }
       }
