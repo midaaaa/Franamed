@@ -90,16 +90,16 @@ struct ProfileSheet: View {
                     }
                 }
 
-                #if DEBUG
-                Section {
-                    Toggle("Hide frame from capture", isOn: $isScreenProtected)
-                    Toggle("Clip stub with form", isOn: Binding(
-                        get: { stubPlacement == .clippedByForm },
-                        set: { stubPlacement = $0 ? .clippedByForm : .behindForm }
-                    ))
-                    Toggle("Scalloped ticket edges", isOn: $hasScallops)
+                if session.isAdmin {
+                    Section {
+                        Toggle("Hide frame from capture", isOn: $isScreenProtected)
+                        Toggle("Clip stub with form", isOn: Binding(
+                            get: { stubPlacement == .clippedByForm },
+                            set: { stubPlacement = $0 ? .clippedByForm : .behindForm }
+                        ))
+                        Toggle("Scalloped ticket edges", isOn: $hasScallops)
+                    }
                 }
-                #endif
 
                 Section {
                     Button {
